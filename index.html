@@ -58,6 +58,7 @@
       <button class="btn" id="rightBtn" aria-label="يمين">▶</button>
     </div>
     <div id="actControls" class="controls">
+      <button class="btn small" id="crouchBtn" aria-label="انحناء">انحنِ</button>
       <button class="btn small" id="jumpBtn" aria-label="قفز">قفز</button>
       <button class="btn small" id="actBtn" aria-label="تفاعل">فعل</button>
     </div>
@@ -66,7 +67,7 @@
       <div class="card">
         <h1>عودة الماء</h1>
         <h2>المرحلة الأولى: بيت القصب</h2>
-        <p>في أهوار العراق، حيث يعيش الناس على صيد السمك ويتنقّلون بالمشحوف بين القصب، تبدأ حكاية إيلياء وأخته إيلا.</p>
+        <p>في أهوار العراق، حيث يعيش الناس على صيد السمك ويتنقّلون بالمشحوف بين القصب، تبدأ حكاية إيليا وأخته إيلا.</p>
         <button class="start" id="startBtn">ابدأ اللعب</button>
         <p class="controls-help" style="font-size:15px;opacity:.9">اقلب الهاتف بالعرض • الأسهم أو أزرار الشاشة للحركة • زر «فعل» للتفاعل</p>
       </div>
@@ -76,7 +77,7 @@
       <div class="card">
         <h2>انتهت المرحلة الأولى</h2>
         <h1 style="font-size:clamp(34px,6vw,64px)">لكنّ الريح تغيّرت…</h1>
-        <p id="endingText">عاد إيلياء بالسمك قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.</p>
+        <p id="endingText">عاد إيليا بالسمك قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.</p>
         <button class="start" id="againBtn">العب من جديد</button>
       </div>
     </section>
@@ -107,9 +108,11 @@ let started=false, finished=false, last=performance.now(), time=0;
 let camX=0, shake=0;
 let state=0; // 0 talk, 1 net, 2 boat, 3 fish/sail, 4 disembark, 5 lookout, 6 done
 let fishCaught=0, hasNet=false, hasShell=false, inBoat=false;
-let dialogueTimer=0, endingTimer=-1;
-const keys={left:false,right:false};
-const player={x:250,y:590,vx:0,vy:0,face:1,onGround:true,walk:0};
+let dialogueTimer=0, endingTimer=-1, stepTimer=0;
+let actionAnim=null; // {row,frames,start,dur}
+const keys={left:false,right:false,down:false,run:false};
+let dirHold=0,lastDir=0;
+const player={x:250,y:590,vx:0,vy:0,face:1,onGround:true,walk:0,running:false};
 const boat={x:930,vx:0,bob:0};
 const ella={x:455,y:590};
 const fishSpots=[{x:1780,caught:false},{x:2620,caught:false},{x:3480,caught:false}];
@@ -117,11 +120,13 @@ const particles=[];
 const ripples=[];
 const grounds=[{x1:-100,x2:1030,y:590},{x1:4240,x2:5300,y:590}];
 // Painted artwork (original assets in the repository root)
-const art={village:new Image(),marsh:new Image(),foreground:new Image(),characters:new Image()};
+const art={village:new Image(),marsh:new Image(),foreground:new Image(),characters:new Image(),ilya:new Image(),ella:new Image()};
 art.village.src='village.webp';
 art.marsh.src='marsh.webp';
 art.foreground.src='foreground.webp';
 art.characters.src='characters.webp';
+art.ilya.src='ilya.webp';
+art.ella.src='ella.webp';
 const artReady=img=>img && img.complete && img.naturalWidth>0;
 
 function groundAt(x){
@@ -145,7 +150,7 @@ function reset(){
   updateFish();
   setObjective('تحدّث مع إيلا قرب البيت');
   endingEl.classList.add('hidden');
-  say('إيلا: إيلياء! لا تتأخر بالصيد اليوم… أريد سمكة كبيرة!',5);
+  say('إيلا: إيليا! لا تتأخر بالصيد اليوم… أريد سمكة كبيرة!',5);
 }
 
 function currentAction(){
@@ -164,7 +169,7 @@ function currentAction(){
 }
 function talkToElla(){
   state=1; setObjective('خذ شبكة الصيد قرب القصب');
-  say('إيلياء: وعد. بس لا تبتعدين عن البيت، زين؟',4.5);
+  say('إيليا: وعد. بس لا تبتعدين عن البيت، زين؟',4.5);
   burst(ella.x,520,'#ffd580',10);
 }
 function takeNet(){
@@ -178,6 +183,7 @@ function boardBoat(){
   splash(boat.x,WATER_Y,18);
 }
 function catchFish(spot){
+  actionAnim={row:10,frames:6,start:time,dur:.8};
   spot.caught=true; fishCaught++; updateFish();
   splash(spot.x,WATER_Y,34);
   burst(spot.x,WATER_Y-35,'#bdefff',16);
@@ -204,8 +210,8 @@ function finishStage(){
   setObjective('المرحلة الأولى اكتملت');
   say('صوت بعيد… غبار يرتفع خلف القصب. شيء غريب يقترب من القرية.',5);
   document.getElementById('endingText').textContent = hasShell
-    ? 'عاد إيلياء بالسمك وصدفة الذكريات قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.'
-    : 'عاد إيلياء بالسمك قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.';
+    ? 'عاد إيليا بالسمك وصدفة الذكريات قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.'
+    : 'عاد إيليا بالسمك قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.';
 }
 function interact(){
   const a=currentAction();
@@ -240,9 +246,16 @@ function update(dt){
       if(Math.abs(boat.vx)>35 && rnd(Math.floor(time*12))>.45) ripples.push({x:boat.x-player.face*105,y:WATER_Y+8,r:5,life:1});
       if(state===3 && fishCaught<3 && boat.x>4240) say('بعدك ما صِدت 3 سمكات. ارجع لأماكن تموّج الماء.',3);
     }else{
-      const speed=245;
+      if(dir&&dir===lastDir)dirHold+=dt;else{dirHold=0;lastDir=dir;}
+      player.running=!!dir&&(keys.run||dirHold>.55);
+      const speed=keys.down&&player.onGround?0:(player.running?340:185);
       player.vx=lerp(player.vx,dir*speed,1-Math.pow(.0005,dt));
       if(dir){player.face=dir; player.walk+=dt*Math.abs(player.vx)*.055;}
+      stepTimer-=dt;
+      if(dir&&player.onGround&&stepTimer<=0){
+        stepTimer=.19;
+        particles.push({x:player.x-player.face*14,y:player.y-2,vx:-player.face*28,vy:-24,life:.45,max:.45,color:'rgba(232,220,170,.75)',size:3,grav:55});
+      }
       player.x=clamp(player.x+player.vx*dt,45,WORLD-45);
       player.vy+=1450*dt;
       player.y+=player.vy*dt;
@@ -252,6 +265,7 @@ function update(dt){
       if(player.y>H+80){ // fell in water: return to nearest safe edge
         splash(player.x,WATER_Y,24);
         player.x=player.x<2200?965:4300; player.y=590; player.vy=0;
+        actionAnim={row:12,frames:5,start:time,dur:.85};
         say('الماء عميق هنا. ارجع للمشحوف أو لليابسة.',3.5);
       }
     }
@@ -410,15 +424,72 @@ function drawPaintedBackground(){
   }
   return true;
 }
-function drawSprite(x,y,face,row,frame,height,upperOnly=false){
+function drawSprite(x,y,face,row,frame,height,upperOnly=false,angle=0){
   if(!artReady(art.characters))return false;
   const img=art.characters,cw=img.width/4,ch=img.height/2;
   const srcH=upperOnly?ch*.64:ch;
   const destH=upperOnly?height*.64:height;
   const destW=destH*(cw/srcH)*(upperOnly?.64:1);
-  ctx.save();ctx.translate(x,y);ctx.scale(face,1);
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(face,1);
   ctx.drawImage(img,frame*cw,row*ch,cw,srcH,-destW/2,-destH,destW,destH);
   ctx.restore();return true;
+}
+
+function drawIlya(x,y,face,row,frame,height,upperOnly=false,angle=0){
+  if(!artReady(art.ilya))return false;
+  const cw=300,ch=300,base=286;
+  const srcH=upperOnly?190:ch;
+  const destW=height*300/240,destH=destW*srcH/cw;
+  const baselineOffset=upperOnly?0:height*(ch-base)/cw;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(face,1);
+  ctx.drawImage(art.ilya,frame*cw,row*ch,cw,srcH,-destW/2,-destH+baselineOffset,destW,destH);
+  ctx.restore();return true;
+}
+
+function drawElla(x,y,face,row,frame,height){
+  if(!artReady(art.ella))return false;
+  const cw=300,ch=300,base=286;
+  const destW=height*300/225,destH=destW;
+  const baselineOffset=height*(ch-base)/225;
+  ctx.save();ctx.translate(x,y);ctx.scale(face,1);
+  ctx.drawImage(art.ella,frame*cw,row*ch,cw,ch,-destW/2,-destH+baselineOffset,destW,destH);
+  ctx.restore();return true;
+}
+
+function drawAnimatedBirds(){
+  const flocks=[
+    {speed:34,y:150,scale:.72,alpha:.82,color:'#fff7e6',shadow:'rgba(70,90,105,.55)',offset:120},
+    {speed:23,y:238,scale:.48,alpha:.62,color:'#f4fbff',shadow:'rgba(60,85,100,.45)',offset:980},
+    {speed:47,y:105,scale:.38,alpha:.5,color:'#334b57',shadow:'rgba(40,60,70,.35)',offset:560}
+  ];
+  for(const flock of flocks){
+    const travel=W+760;
+    const base=((time*flock.speed+flock.offset-camX*.06)%travel+travel)%travel-380;
+    for(let i=0;i<7;i++){
+      const row=Math.floor(i/2),side=i%2?1:-1;
+      const x=base-row*58*flock.scale;
+      const y=flock.y+side*row*17*flock.scale+Math.sin(time*1.7+i*1.3)*5;
+      if(x<-90||x>W+90)continue;
+      const flap=Math.sin(time*7.5+i*1.15)*13*flock.scale;
+      ctx.save();ctx.translate(x,y);ctx.scale(flock.scale,flock.scale);ctx.globalAlpha=flock.alpha;
+      // far wing
+      ctx.strokeStyle=flock.shadow;ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-2,0);ctx.quadraticCurveTo(-24,-12-flap,-48,-4-flap*1.25);ctx.stroke();
+      // body, neck and head (egret-like)
+      ellipse(0,0,25,8,flock.color);
+      ctx.strokeStyle=flock.color;ctx.lineWidth=6;
+      ctx.beginPath();ctx.moveTo(18,-2);ctx.quadraticCurveTo(34,-13,45,-10);ctx.stroke();
+      ellipse(48,-10,7,5,flock.color);
+      line(54,-10,68,-8,'#d99a45',3);
+      // near wing with a painted tapered shape
+      ctx.fillStyle=flock.color;ctx.beginPath();
+      ctx.moveTo(4,-2);ctx.quadraticCurveTo(-18,-28-flap,-58,-18-flap*1.35);
+      ctx.quadraticCurveTo(-28,-5-flap*.45,-8,5);ctx.quadraticCurveTo(2,7,4,-2);ctx.fill();
+      // trailing legs
+      line(-20,4,-48,12,'rgba(60,70,70,.65)',2.5);
+      ctx.restore();
+    }
+  }
 }
 function drawIsland(g){
   const x1=g.x1-camX,x2=g.x2-camX,y=g.y;
@@ -457,7 +528,7 @@ function drawReedCluster(wx,scale=1,dark=false,par=1){
     const ox=(rnd(wx+i*13)-.5)*92*scale;
     const h=(105+rnd(wx+i*29)*150)*scale;
     const sway=Math.sin(time*1.15+wx*.01+i)*7*scale;
-    const color=dark?'rgba(8,42,38,.88)':(i%3?'rgba(35,116,73,.88)':'rgba(91,160,79,.9)');
+    const color=dark?'rgba(8,42,38,.72)':(i%3?'rgba(35,116,73,.58)':'rgba(91,160,79,.62)');
     line(x+ox,base,x+ox+sway,base-h,color,(dark?5:4)*scale,.94);
     if(i%4===0) ellipse(x+ox+sway,base-h,4*scale,13*scale,dark?'rgba(20,55,45,.9)':'#8a6a35');
   }
@@ -543,9 +614,11 @@ function drawBoat(){
   // fish basket and net
   ellipse(58,-18,25,13,'#c58b45');ellipse(58,-25,22,8,'#e0aa5e');
   if(fishCaught>0) for(let i=0;i<fishCaught;i++){ctx.save();ctx.translate(45+i*14,-31);ctx.rotate(-.5+i*.25);ellipse(0,0,12,5,'#b9d9de');path([[10,0],[19,-6],[19,6]]);ctx.fillStyle='#7fb4bd';ctx.fill();ctx.restore();}
-  // pole in player's hands
-  const poleSwing=inBoat?Math.sin(time*2.4)*10:0;
-  line(-28,-62,42+poleSwing,48,'#6d4b2e',5);
+  // pole in player's hands (the painted rowing frames already include it)
+  if(!artReady(art.ilya)){
+    const poleSwing=inBoat?Math.sin(time*2.4)*10:0;
+    line(-28,-62,42+poleSwing,48,'#6d4b2e',5);
+  }
   ctx.restore();
 }
 function drawFishSpot(spot){
@@ -607,8 +680,10 @@ function drawPeopleAndAnimals(){
     drawBuffalo(3020,.86,true,-1);drawBuffalo(3860,.96,true,1);drawBuffalo(4920,.9,false,-1);
   }
   ellipse(ella.x-camX,594,22,5,'rgba(0,0,0,.25)');
-  const ellaFrame=state===0?(Math.sin(time*2.2)>0?1:0):2;
-  if(!drawSprite(ella.x-camX,ella.y+3,-1,1,ellaFrame,92)){
+  const waveSeq=[0,1,2,3,2,1];
+  const ellaRow=state===0?1:(state===1?0:6);
+  const ellaFrame=state===0?waveSeq[Math.floor(time*3)%waveSeq.length]:(state===1?Math.floor(time*2)%4:2);
+  if(!drawElla(ella.x-camX,ella.y+3,-1,ellaRow,ellaFrame,88) && !drawSprite(ella.x-camX,ella.y+3,-1,1,state===0?1:2,92)){
     drawPerson(ella.x-camX,ella.y,{face:-1,dress:'#f2b84b',shirt:'#f2b84b',scale:.88,wave:state===0});
   }
   if(!artReady(art.village)){
@@ -620,12 +695,28 @@ function drawPeopleAndAnimals(){
 }
 function drawForeground(){
   if(artReady(art.foreground)){
-    const img=art.foreground,dw=1460,dh=235,off=-(camX*1.16%dw);
-    ctx.save();ctx.globalAlpha=.76;
-    for(let x=off-dw;x<W+dw;x+=dw){
-      ctx.drawImage(img,0,img.height*.66,img.width,img.height*.34,x,H-dh+18,dw,dh);
+    const img=art.foreground,dw=1460,dh=235;
+    const scroll=camX*1.16,firstTile=Math.floor(scroll/dw),off=-(scroll%dw);
+    ctx.save();ctx.globalAlpha=.66;
+    for(let tile=-1;tile<2;tile++){
+      const tileX=off+tile*dw,mirror=((firstTile+tile)%2+2)%2===1;
+      const bands=18,srcY=img.height*.66,srcH=img.height*.34;
+      for(let band=0;band<bands;band++){
+        const t=band/bands;
+        const sway=Math.sin(time*1.35+(firstTile+tile)*2.1+band*.42)*(1-t)*8;
+        const sy=srcY+srcH*t,sh=srcH/bands+2;
+        const dy=H-dh+18+dh*t,dhh=dh/bands+2;
+        ctx.save();
+        if(mirror){ctx.translate(tileX+dw,0);ctx.scale(-1,1);ctx.drawImage(img,0,sy,img.width,sh,sway,dy,dw,dhh);}
+        else ctx.drawImage(img,0,sy,img.width,sh,tileX+sway,dy,dw,dhh);
+        ctx.restore();
+      }
     }
     ctx.restore();
+    // mist softens the cut edge where foreground reeds meet the water
+    const mist=ctx.createLinearGradient(0,H-150,0,H-35);
+    mist.addColorStop(0,'rgba(255,248,225,0)');mist.addColorStop(.55,'rgba(255,248,225,.13)');mist.addColorStop(1,'rgba(255,248,225,0)');
+    ctx.fillStyle=mist;ctx.fillRect(0,H-150,W,115);
   }else{
     for(let i=0;i<12;i++){
       const wx=i*520+((i*137)%210);
@@ -653,6 +744,7 @@ function draw(){
     drawMudhif(1750-camX*.55,566,.58,1);drawMudhif(3350-camX*.55,570,.5,-1);
     drawDistantReeds(1);drawWater(sunset);
   }
+  drawAnimatedBirds();
   grounds.forEach(drawIsland);
   drawVillageDetails();
   if(!painted)[1120,1420,1980,2380,2820,3260,3680,4050].forEach((x,i)=>drawReedCluster(x,.82+(i%3)*.12,false,1));
@@ -664,14 +756,22 @@ function draw(){
   const bob=moving?Math.abs(Math.sin(inBoat?time*5:player.walk*1.35))*3:Math.sin(time*1.8)*1.2;
   if(inBoat){
     ellipse(player.x-camX,WATER_Y+18,92,10,'rgba(0,0,0,.18)');
-    if(!drawSprite(player.x-camX,WATER_Y+8-bob,player.face,0,frame,112,true)){
+    let boatRow=9,boatFrame=moving?Math.floor(time*5)%6:2;
+    if(actionAnim&&time-actionAnim.start<actionAnim.dur){boatRow=actionAnim.row;boatFrame=Math.min(actionAnim.frames-1,Math.floor((time-actionAnim.start)/actionAnim.dur*actionAnim.frames));}
+    if(!drawIlya(player.x-camX,WATER_Y+20-bob,player.face,boatRow,boatFrame,104,false,clamp(boat.vx*.00006,-.035,.035)) && !drawSprite(player.x-camX,WATER_Y+8-bob,player.face,0,frame,112,true,clamp(boat.vx*.00006,-.035,.035))){
       drawPerson(player.x-camX,player.y,{face:player.face,walk:player.walk,sitting:true,scale:1.25});
     }
     drawBoat();
   }else{
     drawBoat();
     ellipse(player.x-camX,player.y+4,24,5,'rgba(0,0,0,.26)');
-    if(!drawSprite(player.x-camX,player.y+3-bob,player.face,0,frame,108)){
+    let ilyaRow=1,ilyaFrame=Math.floor(time*2)%4;
+    if(actionAnim&&time-actionAnim.start<actionAnim.dur){ilyaRow=actionAnim.row;ilyaFrame=Math.min(actionAnim.frames-1,Math.floor((time-actionAnim.start)/actionAnim.dur*actionAnim.frames));}
+    else if(!player.onGround){ilyaRow=4;ilyaFrame=player.vy<-330?1:(player.vy<-90?2:(player.vy<170?3:(player.vy<420?4:5)));}
+    else if(keys.down){ilyaRow=5;ilyaFrame=2;}
+    else if(moving&&player.running){ilyaRow=3;ilyaFrame=Math.floor(player.walk*.62)%8;}
+    else if(moving){ilyaRow=2;ilyaFrame=Math.floor(player.walk*.75)%8;}
+    if(!drawIlya(player.x-camX,player.y+3,player.face,ilyaRow,ilyaFrame,104,false,clamp(player.vx*.00008,-.035,.035)) && !drawSprite(player.x-camX,player.y+3-bob,player.face,0,frame,108,false,clamp(player.vx*.00011,-.045,.045))){
       drawPerson(player.x-camX,player.y,{face:player.face,walk:player.walk,shirt:'#16808a',pants:'#5b4632',scale:1.25});
     }
   }
@@ -700,7 +800,7 @@ function bindHold(id,key){
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
   el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);
 }
-bindHold('leftBtn','left');bindHold('rightBtn','right');
+bindHold('leftBtn','left');bindHold('rightBtn','right');bindHold('crouchBtn','down');
 document.getElementById('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 document.getElementById('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
 window.addEventListener('keydown',e=>{
@@ -708,11 +808,15 @@ window.addEventListener('keydown',e=>{
   if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=true;
   if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=true;
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')jump();
+  if(e.code==='ArrowDown'||e.code==='KeyS')keys.down=true;
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.run=true;
   if(e.code==='KeyE'||e.code==='Enter')interact();
 });
 window.addEventListener('keyup',e=>{
   if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;
   if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;
+  if(e.code==='ArrowDown'||e.code==='KeyS')keys.down=false;
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.run=false;
 });
 async function enterLandscape(){
   try{ if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({navigationUI:'hide'}); }catch(e){}
