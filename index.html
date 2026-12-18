@@ -102,7 +102,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),ilya:new Image(),ella:new Image(),npcs:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ella:new Image(),npcs:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -803,62 +803,62 @@ function glowMark(wx,y){
   const x=wx-camX;if(x<-60||x>W+60)return;
   ellipse(x,y+Math.sin(time*2.4)*3,26,7,'rgba(255,235,160,.4)');
 }
-function drawReedDoor(wx,open,exterior=false){
-  const x=wx-camX;if(x<-220||x>W+220)return;
-  const top=GROUND-196,half=46;
-  ctx.save();ctx.translate(x,GROUND);
-  if(exterior){
-    // واجهة بيت قصب صغيرة خلف الباب حتى لا يظهر إيليا من فراغ
-    const g=ctx.createLinearGradient(0,-250,0,0);g.addColorStop(0,'rgba(201,154,88,.92)');g.addColorStop(1,'rgba(111,74,44,.94)');
-    ctx.fillStyle=g;ctx.beginPath();
-    ctx.moveTo(-128,0);ctx.quadraticCurveTo(-132,-176,-58,-238);ctx.quadraticCurveTo(0,-268,62,-236);ctx.quadraticCurveTo(130,-172,124,0);ctx.closePath();ctx.fill();
-    for(let i=-4;i<=4;i++){
-      ctx.strokeStyle=i%2?'rgba(255,225,160,.26)':'rgba(74,45,24,.30)';ctx.lineWidth=5;
-      ctx.beginPath();ctx.moveTo(i*29,0);ctx.quadraticCurveTo(i*31,-170,0,-250+Math.abs(i)*9);ctx.stroke();
-    }
+function drawDoorLeaf(left,bottom,width,height,open){
+  if(!artReady(art.housedoor)||open>=.995)return;
+  const squeeze=Math.max(.045,Math.cos(open*1.42));
+  const skew=open*height*.035;
+  ctx.save();
+  ctx.translate(left,bottom);
+  ctx.transform(squeeze,skew/width,0,1,0,0);
+  ctx.shadowColor='rgba(40,22,8,.45)';ctx.shadowBlur=10;ctx.shadowOffsetX=5;
+  ctx.drawImage(art.housedoor,0,-height,width,height);
+  ctx.restore();
+  if(open>.03){ // حافة ضلفة مضيئة أثناء الفتح
+    line(left+width*squeeze,bottom-height+skew,left+width*squeeze,bottom+skew,'rgba(255,226,160,.55)',2.5);
   }
-  // ضوء الخارج يتسع كلما انفتح الباب
+}
+function drawHouseExterior(){
+  const doorCenter=1218,hw=580,hh=hw*770/1200;
+  const left=doorCenter-hw*.585-camX,bottom=GROUND+34,top=bottom-hh;
+  if(left+hw<-80||left>W+80)return;
+  ellipse(doorCenter-camX,GROUND+22,300,18,'rgba(20,45,45,.24)');
+  if(artReady(art.housefront)){
+    ctx.save();ctx.shadowColor='rgba(35,45,35,.35)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;
+    ctx.drawImage(art.housefront,left,top,hw,hh);ctx.restore();
+  }
+  // إيلا تلوّح من العتبة أثناء الخروج ثم تختفي خلف الباب المنغلق
+  const doorW=104,doorH=204,doorLeft=doorCenter-doorW/2-camX,doorBottom=GROUND+3;
+  if(cinematic&&cinematic.type==='door'&&cinematic.switched&&exteriorDoorOpen>.18){
+    ctx.save();ctx.globalAlpha=Math.min(1,exteriorDoorOpen*1.8);
+    const waveSeq=[0,1,2,3,2,1];
+    drawElla(doorCenter-camX-8,GROUND+2,1,1,waveSeq[Math.floor(time*3)%waveSeq.length],82);
+    ctx.restore();
+  }
+  drawDoorLeaf(doorLeft,doorBottom,doorW,doorH,exteriorDoorOpen);
+}
+function drawInteriorDoor(wx,open){
+  const doorW=104,doorH=210,left=wx-doorW/2-camX,bottom=GROUND+3;
+  if(left+doorW<-80||left>W+80)return;
+  // ضوء دافئ خلف الضلفة يتسع مع الفتح
+  const lg=ctx.createLinearGradient(0,bottom-doorH,0,bottom);
+  lg.addColorStop(0,`rgba(255,244,196,${.25+.7*open})`);
+  lg.addColorStop(.65,`rgba(190,232,224,${.18+.55*open})`);
+  lg.addColorStop(1,`rgba(255,214,140,${.22+.45*open})`);
+  ctx.fillStyle=lg;ctx.beginPath();
+  ctx.moveTo(left,bottom);ctx.lineTo(left,bottom-doorH+42);
+  ctx.quadraticCurveTo(left+doorW/2,bottom-doorH-10,left+doorW,bottom-doorH+42);
+  ctx.lineTo(left+doorW,bottom);ctx.closePath();ctx.fill();
   if(open>.02){
-    const lg=ctx.createLinearGradient(0,-190,0,0);
-    lg.addColorStop(0,`rgba(255,244,196,${.92*open})`);lg.addColorStop(.65,`rgba(190,232,224,${.72*open})`);lg.addColorStop(1,`rgba(255,214,140,${.5*open})`);
-    ctx.fillStyle=lg;ctx.beginPath();
-    ctx.moveTo(-half,0);ctx.lineTo(-half,top-GROUND+34);ctx.quadraticCurveTo(0,top-GROUND-8,half,top-GROUND+34);ctx.lineTo(half,0);ctx.closePath();ctx.fill();
-    const wedge=ctx.createLinearGradient(-half,0,-half-230*open,0);
-    wedge.addColorStop(0,`rgba(255,226,160,${.34*open})`);wedge.addColorStop(1,'rgba(255,226,160,0)');
+    const wedge=ctx.createLinearGradient(left,0,left-240*open,0);
+    wedge.addColorStop(0,`rgba(255,226,160,${.30*open})`);wedge.addColorStop(1,'rgba(255,226,160,0)');
     ctx.fillStyle=wedge;ctx.beginPath();
-    ctx.moveTo(-half,-8);ctx.lineTo(-half-230*open,26);ctx.lineTo(half,26);ctx.lineTo(half,-8);ctx.closePath();ctx.fill();
-  }else{
-    ctx.fillStyle=exterior?'#241610':'rgba(38,24,14,.88)';ctx.beginPath();
-    ctx.moveTo(-half,0);ctx.lineTo(-half,top-GROUND+34);ctx.quadraticCurveTo(0,top-GROUND-8,half,top-GROUND+34);ctx.lineTo(half,0);ctx.closePath();ctx.fill();
+    ctx.moveTo(left,bottom-8);ctx.lineTo(left-240*open,bottom+26);ctx.lineTo(left+doorW,bottom+26);ctx.lineTo(left+doorW,bottom-8);ctx.closePath();ctx.fill();
   }
-  // إطار قصب مربوط
-  line(-half-7,4,-half-7,top-GROUND+28,'#6d4b2e',11);
-  line(half+7,4,half+7,top-GROUND+28,'#6d4b2e',11);
-  ctx.strokeStyle='#7a5433';ctx.lineWidth=10;ctx.beginPath();
-  ctx.moveTo(-half-7,top-GROUND+34);ctx.quadraticCurveTo(0,top-GROUND-14,half+7,top-GROUND+34);ctx.stroke();
-  for(const yy of [-34,-96,-158]){line(-half-13,yy,-half-1,yy+5,'#c9a24d',4);line(half+1,yy,half+13,yy+5,'#c9a24d',4);}
-  // ضلفة باب قصب تنفتح على مفصلة يسارية بمنظور بسيط
-  const panelW=(half*2)*Math.max(.06,Math.cos(open*1.28));
-  const skew=open*16;
-  ctx.save();ctx.beginPath();
-  ctx.moveTo(-half,0);ctx.lineTo(-half,top-GROUND+34);
-  ctx.quadraticCurveTo(-half+panelW*.5,top-GROUND+8,-half+panelW,top-GROUND+34+skew);
-  ctx.lineTo(-half+panelW,skew*.35);ctx.closePath();ctx.clip();
-  const pg=ctx.createLinearGradient(-half,0,-half+panelW,0);
-  pg.addColorStop(0,'#a87f45');pg.addColorStop(.55,'#c99a58');pg.addColorStop(1,'#7c5a34');
-  ctx.fillStyle=pg;ctx.fillRect(-half,top-GROUND-16,panelW+2,GROUND-top+22);
-  for(let i=0;i<=10;i++){
-    const px=-half+panelW*i/10;
-    line(px,4,px,top-GROUND+30,i%2?'rgba(255,225,160,.34)':'rgba(74,45,24,.38)',3.4);
-  }
-  for(const yy of [-42,-104,-162])line(-half,yy+skew*.18,-half+panelW,yy+skew*.72,'rgba(92,62,38,.72)',6);
-  ctx.restore();
-  if(open<.92)ellipse(-half+panelW-10,-92+skew*.5,6,6,'#4a3220');
-  ctx.restore();
+  drawDoorLeaf(left,bottom,doorW,doorH,open);
 }
 function drawProps(){
   // house: chest with symbol lock, mother, ella
-  if(camX<1400){
+  if(phase===0&&camX<1400){
     const cx=640-camX;
     ctx.save();ctx.translate(cx,GROUND);
     ctx.fillStyle='#6d4a2c';ctx.beginPath();ctx.roundRect(-52,-58,104,58,8);ctx.fill();
@@ -882,10 +882,10 @@ function drawProps(){
     if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],90);
     else drawElla(ella.x-camX,ella.y+3,ellaFaceVis,6,2,90);
     // باب قصب واضح عند مخرج البيت
-    drawReedDoor(1120,houseDoorOpen,false);
+    drawInteriorDoor(1120,houseDoorOpen);
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1120,GROUND-214);
   }
-  if(phase===1)drawReedDoor(1218,exteriorDoorOpen,true);
+  if(phase>=1&&camX<1700)drawHouseExterior();
   // docks
   for(const wx of [1560,1640,1720,4940,5020,6680,6760,7540,7620,8760,8840]){
     const x=wx-camX;if(x<-40||x>W+40)continue;
@@ -1047,31 +1047,32 @@ function drawFishingMeter(){
 }
 function drawForeground(){
   if(phase===0)return;
-  if(artReady(art.foreground)){
-    const img=art.foreground,dw=1460,dh=235,scroll=camX*1.16,firstTile=Math.floor(scroll/dw),off=-(scroll%dw);
-    ctx.save();ctx.globalAlpha=.52;
+  const img=artReady(art.foreground2)?art.foreground2:art.foreground;
+  if(artReady(img)){
+    const dw=1560,dh=dw*img.height/img.width,scroll=camX*1.12;
+    const firstTile=Math.floor(scroll/dw),off=-(scroll%dw);
+    const nearDock=phase===1&&camX<1100;
+    const alpha=nearDock?.20:.42;
+    const baseY=H+(nearDock?118:58)+Math.sin(time*.8)*2;
+    ctx.save();ctx.globalAlpha=alpha;
     for(let tile=-1;tile<2;tile++){
-      const tileX=off+tile*dw,mirror=((firstTile+tile)%2+2)%2===1;
-      const bands=18,srcY=img.height*.66,srcH=img.height*.34;
-      for(let band=0;band<bands;band++){
-        const t=band/bands,sway=Math.sin(time*1.35+(firstTile+tile)*2.1+band*.42)*(1-t)*8;
-        const sy=srcY+srcH*t,sh=srcH/bands+2,dy=H-dh+18+dh*t,dhh=dh/bands+2;
-        ctx.save();
-        if(mirror){ctx.translate(tileX+dw,0);ctx.scale(-1,1);ctx.drawImage(img,0,sy,img.width,sh,sway,dy,dw,dhh);}
-        else ctx.drawImage(img,0,sy,img.width,sh,tileX+sway,dy,dw,dhh);
-        ctx.restore();
-      }
+      const tileX=off+tile*dw+Math.sin(time*.9+tile*1.7)*3;
+      const mirror=((firstTile+tile)%2+2)%2===1;
+      ctx.save();
+      if(mirror){ctx.translate(tileX+dw,baseY-dh);ctx.scale(-1,1);ctx.drawImage(img,0,0,dw,dh);}
+      else ctx.drawImage(img,tileX,baseY-dh,dw,dh);
+      ctx.restore();
     }
     ctx.restore();
     const mist=ctx.createLinearGradient(0,H-150,0,H-35);
-    mist.addColorStop(0,'rgba(255,248,225,0)');mist.addColorStop(.55,'rgba(255,248,225,.13)');mist.addColorStop(1,'rgba(255,248,225,0)');
+    mist.addColorStop(0,'rgba(255,248,225,0)');mist.addColorStop(.55,'rgba(255,248,225,.10)');mist.addColorStop(1,'rgba(255,248,225,0)');
     ctx.fillStyle=mist;ctx.fillRect(0,H-150,W,115);
   }
   const grad=ctx.createLinearGradient(0,H-130,0,H);
-  grad.addColorStop(0,'rgba(3,25,28,0)');grad.addColorStop(1,'rgba(3,25,28,.42)');
+  grad.addColorStop(0,'rgba(3,25,28,0)');grad.addColorStop(1,'rgba(3,25,28,.34)');
   ctx.fillStyle=grad;ctx.fillRect(0,H-130,W,130);
   const vg=ctx.createRadialGradient(W/2,H/2,H*.38,W/2,H/2,H*.86);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.28)');
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.24)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
 }
 function draw(){
