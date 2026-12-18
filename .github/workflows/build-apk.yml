@@ -27,6 +27,11 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Prepare Android wrapper and game assets
         shell: bash
         run: |
@@ -199,7 +204,13 @@ jobs:
               }
           }
           EOF_FILE_5
-          ffmpeg -y -loglevel error -i village.webp -vf "crop=760:760:120:30,scale=512:512" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          from PIL import Image
+          im = Image.open("village.webp").convert("RGB")
+          icon = im.crop((120, 30, 880, 790)).resize((512, 512), Image.LANCZOS)
+          icon.save("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
+          PY
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
       - name: Build debug APK
