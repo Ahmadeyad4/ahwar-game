@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>عودة الماء — المرحلة الأولى: بيت القصب</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07151d;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#fff}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#12394a,#041018 72%)}
+  #stage{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;background:#9fd8e8;box-shadow:0 0 60px #0009}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .pill{position:absolute;z-index:5;background:rgba(5,35,43,.58);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(7px);border-radius:999px;padding:8px 15px;text-shadow:0 1px 3px #000}
+  #objective{top:14px;right:50%;transform:translateX(50%);font-size:clamp(13px,2.2vw,21px);font-weight:700;white-space:nowrap;max-width:92%}
+  #fish{top:14px;left:14px;font-size:clamp(13px,2vw,19px);font-weight:700}
+  #sound{top:14px;right:14px;width:44px;height:44px;padding:0;font-size:20px;cursor:pointer;color:#fff}
+  #dialogue{position:absolute;z-index:6;right:50%;bottom:92px;transform:translateX(50%) translateY(12px);width:min(680px,88%);text-align:center;font-size:clamp(16px,2.6vw,25px);line-height:1.65;font-weight:650;text-shadow:0 2px 8px #000,0 0 22px #000;opacity:0;transition:.35s;pointer-events:none}
+  #dialogue.show{opacity:1;transform:translateX(50%) translateY(0)}
+  #prompt{position:absolute;z-index:6;right:50%;bottom:70px;transform:translateX(50%);background:rgba(255,248,220,.92);color:#17343a;border-radius:999px;padding:6px 14px;font-size:clamp(13px,2vw,18px);font-weight:800;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+  #prompt.show{opacity:1}
+  .controls{position:absolute;z-index:7;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;direction:ltr}
+  #moveControls{left:16px}
+  #actControls{right:16px}
+  .btn{width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(4,38,48,.42);color:#fff;font-size:25px;font-weight:800;backdrop-filter:blur(5px);touch-action:none;user-select:none;cursor:pointer}
+  .btn:active,.btn.down{background:rgba(255,213,128,.72);color:#17343a;transform:scale(.96)}
+  .btn.small{font-size:15px}
+  .overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;text-align:center;padding:24px;background:linear-gradient(180deg,rgba(4,25,35,.08),rgba(4,25,35,.48));transition:opacity .6s}
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .card{max-width:760px;text-shadow:0 3px 18px #000}
+  h1{font-size:clamp(42px,8vw,92px);line-height:1.05;margin:0 0 8px;font-weight:900;letter-spacing:0}
+  h2{font-size:clamp(20px,3.4vw,34px);margin:0 0 16px;font-weight:750;color:#ffe7ad}
+  .card p{font-size:clamp(16px,2.5vw,23px);line-height:1.8;margin:10px auto 22px;max-width:650px}
+  .start{border:0;border-radius:999px;background:#ffd580;color:#17343a;font-size:clamp(18px,2.6vw,24px);font-weight:900;padding:13px 34px;cursor:pointer;box-shadow:0 8px 28px #0007}
+  .start:active{transform:scale(.97)}
+  #ending{background:linear-gradient(180deg,rgba(30,18,38,.12),rgba(10,12,28,.72))}
+  #rotate{display:none;position:absolute;z-index:20;inset:auto 12px 12px 12px;text-align:center;background:#000a;border-radius:14px;padding:9px;font-size:14px}
+  @media (orientation:portrait){#rotate{display:block}#dialogue{bottom:118px}}
+  @media (max-width:700px){.btn{width:54px;height:54px}#objective{top:10px}#fish{top:58px}#sound{top:10px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <main id="stage" aria-label="لعبة عودة الماء">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="objective" class="pill">المرحلة الأولى: بيت القصب</div>
+    <div id="fish" class="pill">🐟 0 / 3</div>
+    <button id="sound" class="pill" aria-label="الصوت">🔊</button>
+    <div id="dialogue"></div>
+    <div id="prompt"></div>
+
+    <div id="moveControls" class="controls">
+      <button class="btn" id="leftBtn" aria-label="يسار">◀</button>
+      <button class="btn" id="rightBtn" aria-label="يمين">▶</button>
+    </div>
+    <div id="actControls" class="controls">
+      <button class="btn small" id="jumpBtn" aria-label="قفز">قفز</button>
+      <button class="btn small" id="actBtn" aria-label="تفاعل">فعل</button>
+    </div>
+
+    <section id="title" class="overlay">
+      <div class="card">
+        <h1>عودة الماء</h1>
+        <h2>المرحلة الأولى: بيت القصب</h2>
+        <p>في أهوار العراق، حيث يعيش الناس على صيد السمك ويتنقّلون بالمشحوف بين القصب، تبدأ حكاية إيلياء وأخته إيلا.</p>
+        <button class="start" id="startBtn">ابدأ اللعب</button>
+        <p style="font-size:15px;opacity:.9">الأسهم أو أزرار الشاشة للحركة • مسافة للقفز • E أو زر «فعل» للتفاعل</p>
+      </div>
+    </section>
+
+    <section id="ending" class="overlay hidden">
+      <div class="card">
+        <h2>انتهت المرحلة الأولى</h2>
+        <h1 style="font-size:clamp(34px,6vw,64px)">لكنّ الريح تغيّرت…</h1>
+        <p id="endingText">عاد إيلياء بالسمك قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.</p>
+        <button class="start" id="againBtn">العب من جديد</button>
+      </div>
+    </section>
+    <div id="rotate">لتجربة أفضل، اقلب الهاتف بالعرض 📱↔️</div>
+  </main>
+</div>
+
+<script>
+(() => {
+'use strict';
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 720, WORLD = 5200, WATER_Y = 604;
+const objectiveEl = document.getElementById('objective');
+const fishEl = document.getElementById('fish');
+const dialogueEl = document.getElementById('dialogue');
+const promptEl = document.getElementById('prompt');
+const titleEl = document.getElementById('title');
+const endingEl = document.getElementById('ending');
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const dist = (a,b)=>Math.abs(a-b);
+// Deterministic pseudo-random so painted details do not flicker.
+function rnd(seed){ let x = Math.sin(seed*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+
+let started=false, finished=false, last=performance.now(), time=0;
+let camX=0, shake=0;
+let state=0; // 0 talk, 1 net, 2 boat, 3 fish/sail, 4 disembark, 5 lookout, 6 done
+let fishCaught=0, hasNet=false, hasShell=false, inBoat=false;
+let dialogueTimer=0, endingTimer=-1;
+const keys={left:false,right:false};
+const player={x:250,y:590,vx:0,vy:0,face:1,onGround:true,walk:0};
+const boat={x:930,vx:0,bob:0};
+const ella={x:455,y:590};
+const fishSpots=[{x:1780,caught:false},{x:2620,caught:false},{x:3480,caught:false}];
+const particles=[];
+const ripples=[];
+const grounds=[{x1:-100,x2:1030,y:590},{x1:4240,x2:5300,y:590}];
+
+function groundAt(x){
+  for(const g of grounds) if(x>=g.x1 && x<=g.x2) return g.y;
+  return null;
+}
+function say(text, seconds=4){
+  dialogueEl.textContent=text;
+  dialogueEl.classList.add('show');
+  dialogueTimer=seconds;
+}
+function setObjective(text){ objectiveEl.textContent=text; }
+function updateFish(){ fishEl.textContent=`🐟 ${fishCaught} / 3`; }
+
+function reset(){
+  started=true; finished=false; state=0; fishCaught=0; hasNet=false; hasShell=false; inBoat=false;
+  player.x=250; player.y=590; player.vx=0; player.vy=0; player.face=1;
+  boat.x=930; boat.vx=0; camX=0; endingTimer=-1;
+  fishSpots.forEach(s=>s.caught=false);
+  particles.length=0; ripples.length=0;
+  updateFish();
+  setObjective('تحدّث مع إيلا قرب البيت');
+  endingEl.classList.add('hidden');
+  say('إيلا: إيلياء! لا تتأخر بالصيد اليوم… أريد سمكة كبيرة!',5);
+}
+
+function currentAction(){
+  if(!started || finished) return null;
+  if(state===0 && dist(player.x,ella.x)<95) return {label:'تحدّث مع إيلا', run:talkToElla};
+  if(state===1 && dist(player.x,735)<90) return {label:'خذ شبكة الصيد', run:takeNet};
+  if(state===2 && dist(player.x,boat.x)<120) return {label:'اركب المشحوف', run:boardBoat};
+  if(inBoat){
+    const spot=fishSpots.find(s=>!s.caught && dist(boat.x,s.x)<125);
+    if(spot) return {label:'ارمِ الشبكة هنا', run:()=>catchFish(spot)};
+    if(state===3 && fishCaught>=3 && boat.x>4240) return {label:'انزل عند الجزيرة', run:disembark};
+  }
+  if(state===5 && dist(player.x,4780)<110) return {label:'انظر نحو القرية', run:finishStage};
+  if(!hasShell && dist(player.x,155)<70) return {label:'خذ صدفة الذكريات', run:takeShell};
+  return null;
+}
+function talkToElla(){
+  state=1; setObjective('خذ شبكة الصيد قرب القصب');
+  say('إيلياء: وعد. بس لا تبتعدين عن البيت، زين؟',4.5);
+  burst(ella.x,520,'#ffd580',10);
+}
+function takeNet(){
+  hasNet=true; state=2; setObjective('اركب المشحوف عند المرسى');
+  say('أخذت الشبكة. المشحوف ينتظرك عند الماء.',4);
+}
+function boardBoat(){
+  inBoat=true; state=3; player.x=boat.x; player.y=WATER_Y-24;
+  setObjective('أبحر بين القصب واصطد 3 سمكات');
+  say('ادفع بالمردي بهدوء… الجاموس يعبر الماء أمامك.',4.5);
+  splash(boat.x,WATER_Y,18);
+}
+function catchFish(spot){
+  spot.caught=true; fishCaught++; updateFish();
+  splash(spot.x,WATER_Y,34);
+  burst(spot.x,WATER_Y-35,'#bdefff',16);
+  if(fishCaught>=3){
+    setObjective('أكمل الإبحار إلى الجزيرة في نهاية الطريق');
+    say('ثلاث سمكات! إيلا راح تفرح. كمّل نحو الجزيرة.',4.5);
+  }else{
+    say(`سمكة! بقي ${3-fishCaught} ${3-fishCaught===1?'سمكة واحدة':'سمكتان'}.`,3.5);
+  }
+}
+function disembark(){
+  inBoat=false; state=5; player.x=4380; player.y=590; player.vy=0;
+  setObjective('اصعد إلى نقطة المراقبة');
+  say('وصلت الجزيرة. من فوق القصب تكدر تشوف القرية كلها.',4.5);
+}
+function takeShell(){
+  hasShell=true;
+  say('وجدت صدفة الذكريات الأولى: ضحكة إيلا في أول صيد معاً. 🐚',5);
+  burst(player.x,player.y-45,'#ffe7ad',18);
+}
+function finishStage(){
+  if(finished) return;
+  finished=true; state=6; endingTimer=2.8; shake=5;
+  setObjective('المرحلة الأولى اكتملت');
+  say('صوت بعيد… غبار يرتفع خلف القصب. شيء غريب يقترب من القرية.',5);
+  document.getElementById('endingText').textContent = hasShell
+    ? 'عاد إيلياء بالسمك وصدفة الذكريات قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.'
+    : 'عاد إيلياء بالسمك قبل الغروب، ولم يكن يعلم أن صوتاً غريباً يقترب من قريته الآمنة.';
+}
+function interact(){
+  const a=currentAction();
+  if(a) a.run();
+}
+function jump(){
+  if(started && !finished && !inBoat && player.onGround){
+    player.vy=-560; player.onGround=false;
+  }
+}
+function splash(x,y,n){
+  for(let i=0;i<n;i++) particles.push({x:x+(rnd(time*100+i)-.5)*70,y,vx:(rnd(i+time)-.5)*130,vy:-60-rnd(i*3+time)*150,life:.65+rnd(i)*.45,max:1.1,color:'#dff7ff',size:2+rnd(i*7)*3,grav:420});
+  ripples.push({x,y,r:8,life:1.4});
+}
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++){const a=rnd(i+time*10)*Math.PI*2,s=35+rnd(i*2)*80;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-25,life:.8,max:.8,color,size:2.5,grav:-15});}
+}
+
+function update(dt){
+  time+=dt;
+  if(dialogueTimer>0){dialogueTimer-=dt; if(dialogueTimer<=0) dialogueEl.classList.remove('show');}
+  if(endingTimer>0){endingTimer-=dt; if(endingTimer<=0) endingEl.classList.remove('hidden');}
+  shake=Math.max(0,shake-dt*8);
+
+  const dir=(keys.right?1:0)-(keys.left?1:0);
+  if(started && !finished){
+    if(inBoat){
+      boat.vx=lerp(boat.vx,dir*255,1-Math.pow(.0015,dt));
+      boat.x=clamp(boat.x+boat.vx*dt,900,4380);
+      if(dir) player.face=dir;
+      player.x=boat.x-18; player.y=WATER_Y-25+Math.sin(time*2.1)*3;
+      if(Math.abs(boat.vx)>35 && rnd(Math.floor(time*12))>.45) ripples.push({x:boat.x-player.face*105,y:WATER_Y+8,r:5,life:1});
+      if(state===3 && fishCaught<3 && boat.x>4240) say('بعدك ما صِدت 3 سمكات. ارجع لأماكن تموّج الماء.',3);
+    }else{
+      const speed=245;
+      player.vx=lerp(player.vx,dir*speed,1-Math.pow(.0005,dt));
+      if(dir){player.face=dir; player.walk+=dt*Math.abs(player.vx)*.055;}
+      player.x=clamp(player.x+player.vx*dt,45,WORLD-45);
+      player.vy+=1450*dt;
+      player.y+=player.vy*dt;
+      const gy=groundAt(player.x);
+      if(gy!==null && player.y>=gy){player.y=gy;player.vy=0;player.onGround=true;}
+      else player.onGround=false;
+      if(player.y>H+80){ // fell in water: return to nearest safe edge
+        splash(player.x,WATER_Y,24);
+        player.x=player.x<2200?965:4300; player.y=590; player.vy=0;
+        say('الماء عميق هنا. ارجع للمشحوف أو لليابسة.',3.5);
+      }
+    }
+  }
+  const targetX=clamp((inBoat?boat.x:player.x)-W*.42,0,WORLD-W);
+  camX=lerp(camX,targetX,1-Math.pow(.002,dt));
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.life-=dt; p.vy+=(p.grav||0)*dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+  for(let i=ripples.length-1;i>=0;i--){
+    const r=ripples[i]; r.life-=dt; r.r+=42*dt;
+    if(r.life<=0) ripples.splice(i,1);
+  }
+  const a=currentAction();
+  if(a){promptEl.textContent='✦ '+a.label;promptEl.classList.add('show');}
+  else promptEl.classList.remove('show');
+}
+
+// ---------- Painting helpers ----------
+function path(points){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));}
+function ellipse(x,y,rx,ry,color,alpha=1){ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+function line(x1,y1,x2,y2,color,width,alpha=1){ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
+
+function drawSky(sunset){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,sunset>.5?'#5d7fb8':'#79c7e3');
+  g.addColorStop(.48,sunset>.5?'#e8a56b':'#c9ecdf');
+  g.addColorStop(.78,sunset>.5?'#f2c078':'#f7e3a1');
+  g.addColorStop(1,'#7db8a4');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const sunX=1010-camX*.035, sunY=132+sunset*190;
+  const sg=ctx.createRadialGradient(sunX,sunY,5,sunX,sunY,180);
+  sg.addColorStop(0,'rgba(255,246,190,.98)');sg.addColorStop(.22,'rgba(255,215,130,.72)');sg.addColorStop(1,'rgba(255,215,130,0)');
+  ctx.fillStyle=sg;ctx.fillRect(sunX-190,sunY-190,380,380);
+  ellipse(sunX,sunY,42,42,'#fff3bd');
+  // Painted clouds, slow parallax
+  for(let i=0;i<16;i++){
+    const x=((i*360+rnd(i)*180-camX*.12)%(W+420)+(W+420))%(W+420)-210;
+    const y=58+rnd(i+40)*170, s=.65+rnd(i+80)*1.15;
+    ctx.save();ctx.globalAlpha=.72;ctx.fillStyle=i%3?'#ffffff':'#ffe9c9';
+    ellipse(x,y,95*s,24*s,ctx.fillStyle);ellipse(x+55*s,y+5*s,72*s,20*s,ctx.fillStyle);ellipse(x-58*s,y+8*s,64*s,17*s,ctx.fillStyle);
+    ctx.restore();
+  }
+  // Birds
+  ctx.strokeStyle='rgba(31,58,66,.72)';ctx.lineWidth=2.4;ctx.lineCap='round';
+  for(let i=0;i<13;i++){
+    const bx=((i*210+time*(18+rnd(i)*12)-camX*.18)%(W+260)+(W+260))%(W+260)-130;
+    const by=105+rnd(i+9)*150+Math.sin(time*1.4+i)*7;
+    const flap=Math.sin(time*7+i*1.7)*5;
+    ctx.beginPath();ctx.moveTo(bx-13,by+flap);ctx.quadraticCurveTo(bx-4,by-5,bx,by);ctx.quadraticCurveTo(bx+5,by-5,bx+14,by+flap);ctx.stroke();
+  }
+}
+function drawDistantReeds(layer){
+  const par=layer===0?.28:.48;
+  const base=layer===0?548:578;
+  const color=layer===0?'rgba(77,137,105,.58)':'rgba(47,112,83,.72)';
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,H);
+  for(let x=0;x<=W;x+=28){
+    const wx=x+camX*par;
+    const y=base-28-Math.sin(wx*.008+layer)*24-rnd(Math.floor(wx/90)+layer*99)*28;
+    ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  // reed strokes
+  for(let i=0;i<95;i++){
+    const wx=i*73+rnd(i+layer*50)*45;
+    const x=((wx-camX*par)%(W+160)+(W+160))%(W+160)-80;
+    const h=52+rnd(i+layer)*72;
+    line(x,base+28,x+Math.sin(time*.8+i)*4,base+28-h,color,3,.62);
+  }
+}
+function drawMudhif(x,y,s=1,flip=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip*s,s);
+  // arched reed house
+  const g=ctx.createLinearGradient(0,-230,0,0);g.addColorStop(0,'#d9a95f');g.addColorStop(.62,'#a8733d');g.addColorStop(1,'#6f4a2c');
+  ctx.fillStyle=g;ctx.beginPath();
+  ctx.moveTo(-128,0);ctx.quadraticCurveTo(-132,-176,-58,-224);ctx.quadraticCurveTo(0,-252,62,-222);ctx.quadraticCurveTo(132,-172,126,0);ctx.closePath();ctx.fill();
+  // woven arches
+  for(let i=-4;i<=4;i++){
+    ctx.strokeStyle=i%2?'rgba(255,225,160,.34)':'rgba(74,45,24,.34)';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(i*27,0);ctx.quadraticCurveTo(i*30,-168,0,-238+Math.abs(i)*8);ctx.stroke();
+  }
+  for(let j=0;j<6;j++){ctx.strokeStyle='rgba(80,50,25,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-122,-28-j*31);ctx.quadraticCurveTo(0,-58-j*31,122,-28-j*31);ctx.stroke();}
+  // doorway and warm interior
+  ctx.fillStyle='#24160f';ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(-34,-104);ctx.quadraticCurveTo(0,-140,34,-104);ctx.lineTo(34,0);ctx.closePath();ctx.fill();
+  ellipse(0,-55,19,42,'#ffb85c',.34);
+  // hanging nets / baskets
+  line(82,-128,112,-72,'#5b3a22',3);ellipse(114,-58,17,22,'#c58b45');
+  line(-88,-118,-116,-66,'#5b3a22',3);ellipse(-118,-52,15,19,'#b97d3d');
+  ctx.restore();
+}
+function drawPalm(x,y,s=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.strokeStyle='#6d4b2e';ctx.lineWidth=13;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(18,-105,48,-188);ctx.stroke();
+  for(let i=0;i<9;i++){
+    const a=-.25-i*.34;
+    ctx.strokeStyle=i%2?'#2f7d4f':'#43a05f';ctx.lineWidth=7;
+    ctx.beginPath();ctx.moveTo(48,-190);ctx.quadraticCurveTo(48+Math.cos(a)*88,-190+Math.sin(a)*58-28,48+Math.cos(a)*138,-190+Math.sin(a)*92+24);ctx.stroke();
+  }
+  ellipse(38,-178,10,13,'#8a5a2b');ellipse(58,-176,10,13,'#754a24');
+  ctx.restore();
+}
+function drawWater(sunset){
+  const g=ctx.createLinearGradient(0,WATER_Y-35,0,H);
+  g.addColorStop(0,sunset>.5?'#4d8b9b':'#63b8bd');
+  g.addColorStop(.35,sunset>.5?'#2f6d7d':'#3796a5');
+  g.addColorStop(1,'#174f63');
+  ctx.fillStyle=g;ctx.fillRect(0,WATER_Y-18,W,H-WATER_Y+18);
+  // sun path and moving painted strokes
+  for(let i=0;i<130;i++){
+    const wx=i*83+rnd(i+200)*55;
+    const x=((wx-camX*.72+Math.sin(time+i)*8)%(W+180)+(W+180))%(W+180)-90;
+    const y=WATER_Y+8+rnd(i+300)*92;
+    const len=18+rnd(i+400)*64;
+    line(x,y,x+len,y+Math.sin(time*1.5+i)*1.5,i%5?'rgba(220,250,255,.28)':'rgba(255,220,140,.42)',2.2,.75);
+  }
+  for(const r of ripples){
+    ctx.save();ctx.globalAlpha=clamp(r.life,0,.75);ctx.strokeStyle='#e8fbff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(r.x-camX,r.y,r.r,r.r*.24,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+}
+function drawIsland(g){
+  const x1=g.x1-camX,x2=g.x2-camX,y=g.y;
+  if(x2<-80||x1>W+80)return;
+  const grad=ctx.createLinearGradient(0,y-34,0,H);
+  grad.addColorStop(0,'#69a95b');grad.addColorStop(.28,'#477d49');grad.addColorStop(.62,'#5d5134');grad.addColorStop(1,'#263d35');
+  ctx.fillStyle=grad;ctx.beginPath();
+  ctx.moveTo(x1,H);ctx.lineTo(x1,y+22);ctx.quadraticCurveTo(x1+90,y-24,x1+230,y-8);
+  ctx.lineTo(x2-230,y-8);ctx.quadraticCurveTo(x2-80,y-24,x2,y+24);ctx.lineTo(x2,H);ctx.closePath();ctx.fill();
+  // grass strokes
+  for(let i=0;i<150;i++){
+    const wx=g.x1+rnd(i+g.x1)*(g.x2-g.x1), x=wx-camX;
+    if(x<-20||x>W+20)continue;
+    const h=12+rnd(i+9)*28;
+    line(x,y+4,x+Math.sin(time*1.3+i)*3,y-h,i%4?'rgba(92,168,82,.8)':'rgba(190,214,105,.75)',2.4);
+  }
+  ellipse((g.x1+g.x2)/2-camX,y+12,(g.x2-g.x1)*.34,15,'rgba(255,240,170,.12)');
+}
+function drawReedCluster(wx,scale=1,dark=false,par=1){
+  const x=wx-camX*par;
+  if(x<-130||x>W+130)return;
+  const base=par>1?H+18:WATER_Y+18;
+  for(let i=0;i<17;i++){
+    const ox=(rnd(wx+i*13)-.5)*92*scale;
+    const h=(105+rnd(wx+i*29)*150)*scale;
+    const sway=Math.sin(time*1.15+wx*.01+i)*7*scale;
+    const color=dark?'rgba(8,42,38,.88)':(i%3?'rgba(35,116,73,.88)':'rgba(91,160,79,.9)');
+    line(x+ox,base,x+ox+sway,base-h,color,(dark?5:4)*scale,.94);
+    if(i%4===0) ellipse(x+ox+sway,base-h,4*scale,13*scale,dark?'rgba(20,55,45,.9)':'#8a6a35');
+  }
+}
+function drawBuffalo(wx,scale=1,inWater=true,flip=1){
+  const x=wx-camX, bob=inWater?Math.sin(time*1.25+wx)*3:0, y=(inWater?WATER_Y+8:592)+bob;
+  if(x<-190||x>W+190)return;
+  ctx.save();ctx.translate(x,y);ctx.scale(flip*scale,scale);
+  ellipse(0,inWater?-18:-48,88,39,'#3d3a42');
+  ellipse(-8,inWater?-42:-72,58,28,'#4b4650');
+  // head
+  ellipse(82,inWater?-38:-66,35,27,'#37333d');
+  ellipse(108,inWater?-27:-55,20,15,'#554b52');
+  ellipse(103,inWater?-31:-59,3.5,3.5,'#17131a');ellipse(116,inWater?-31:-59,3.5,3.5,'#17131a');
+  ellipse(72,inWater?-48:-76,5,5,'#0f0d12');
+  // curved horns
+  ctx.strokeStyle='#e8ddc4';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(64,inWater?-62:-90);ctx.quadraticCurveTo(34,inWater?-92:-120,8,inWater?-72:-100);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(88,inWater?-64:-92);ctx.quadraticCurveTo(112,inWater?-96:-124,136,inWater?-78:-106);ctx.stroke();
+  ellipse(55,inWater?-42:-70,15,8,'#443e49');ellipse(96,inWater?-45:-73,15,8,'#443e49');
+  if(!inWater){
+    line(-55,-25,-58,2,'#332f38',13);line(48,-25,52,2,'#332f38',13);
+    ctx.strokeStyle='#332f38';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-84,-62);ctx.quadraticCurveTo(-105,-25,-96,4);ctx.stroke();
+  }else{
+    ctx.strokeStyle='rgba(230,250,255,.55)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(0,8,102,13,0,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawPerson(x,y,opts={}){
+  const {face=1,walk=0,shirt='#16808a',pants='#5b4632',dress=null,hair='#211713',scale=1,sitting=false,wave=false}=opts;
+  ctx.save();ctx.translate(x,y);ctx.scale(face*scale,scale);
+  const step=sitting?0:Math.sin(walk)*8;
+  const bob=sitting?0:Math.abs(Math.sin(walk))*2;
+  ctx.translate(0,-bob);
+  // shadow is drawn by caller where suitable
+  if(dress){
+    ctx.fillStyle=dress;ctx.beginPath();ctx.moveTo(-7,-43);ctx.lineTo(8,-43);ctx.lineTo(17,0);ctx.lineTo(-17,0);ctx.closePath();ctx.fill();
+    line(-6,-2,-8,0,'#8a5a3b',5);line(7,-2,9,0,'#8a5a3b',5);
+  }else if(sitting){
+    line(-2,-24,17,-20,pants,8);line(17,-20,20,-2,pants,7);
+    line(-5,-24,8,-17,pants,8);line(8,-17,10,-1,pants,7);
+  }else{
+    line(-3,-27,-4+step,-2,pants,8);line(4,-27,5-step,-2,pants,8);
+    line(-4+step,-2,3+step,-2,'#3b2a1e',5);line(5-step,-2,12-step,-2,'#3b2a1e',5);
+  }
+  // torso
+  ctx.fillStyle=shirt;ctx.beginPath();ctx.moveTo(-10,-50);ctx.quadraticCurveTo(0,-56,11,-50);ctx.lineTo(8,-25);ctx.lineTo(-8,-25);ctx.closePath();ctx.fill();
+  // arms
+  const armSwing=sitting?8:Math.sin(walk)*6;
+  if(wave){
+    line(8,-47,22,-68,'#a96b43',6);ellipse(24,-71,5,5,'#bd7c50');
+    line(-8,-47,-15,-29,'#a96b43',6);
+  }else{
+    line(8,-47,15+armSwing,-29,'#a96b43',6);
+    line(-8,-47,-15-armSwing,-29,'#a96b43',6);
+  }
+  // head and hair
+  ellipse(1,-63,12,13,'#bd7c50');
+  ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(-1,-70,13,10,-.15,Math.PI,Math.PI*2);ctx.fill();
+  if(dress){ // Ella's ribbon + long hair
+    ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(-9,-55,7,18,.15,0,Math.PI*2);ctx.fill();
+    ellipse(10,-76,6,4,'#e5484d');ellipse(17,-73,6,4,'#ff6b6b');ellipse(13,-74,3,3,'#ffd166');
+  }else{
+    ctx.fillStyle='#d94f45';ctx.fillRect(-11,-73,24,5); // small headscarf band
+  }
+  ellipse(7,-62,1.7,2.2,'#211713');
+  ctx.restore();
+}
+function drawBoat(){
+  const x=boat.x-camX,y=WATER_Y+10+Math.sin(time*2.1)*3;
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*1.7)*.012+clamp(boat.vx*.000025,-.02,.02));
+  // reflection
+  ellipse(0,34,128,13,'rgba(20,70,82,.28)');
+  // mashoof hull
+  const g=ctx.createLinearGradient(0,-28,0,34);g.addColorStop(0,'#8a5a33');g.addColorStop(.55,'#5d3b24');g.addColorStop(1,'#332216');
+  ctx.fillStyle=g;ctx.beginPath();
+  ctx.moveTo(-145,-24);ctx.quadraticCurveTo(-105,22,-38,30);ctx.lineTo(82,30);ctx.quadraticCurveTo(132,20,154,-38);
+  ctx.quadraticCurveTo(112,-18,72,-15);ctx.lineTo(-92,-15);ctx.quadraticCurveTo(-128,-17,-145,-24);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,214,150,.5)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-132,-19);ctx.quadraticCurveTo(0,-4,143,-31);ctx.stroke();
+  for(let i=-4;i<=4;i++) line(i*27,-13,i*24,25,'rgba(35,20,12,.35)',3);
+  // fish basket and net
+  ellipse(58,-18,25,13,'#c58b45');ellipse(58,-25,22,8,'#e0aa5e');
+  if(fishCaught>0) for(let i=0;i<fishCaught;i++){ctx.save();ctx.translate(45+i*14,-31);ctx.rotate(-.5+i*.25);ellipse(0,0,12,5,'#b9d9de');path([[10,0],[19,-6],[19,6]]);ctx.fillStyle='#7fb4bd';ctx.fill();ctx.restore();}
+  // pole in player's hands
+  const poleSwing=inBoat?Math.sin(time*2.4)*10:0;
+  line(-28,-62,42+poleSwing,48,'#6d4b2e',5);
+  ctx.restore();
+}
+function drawFishSpot(spot){
+  if(spot.caught)return;
+  const x=spot.x-camX;if(x<-100||x>W+100)return;
+  for(let i=0;i<3;i++){
+    ctx.save();ctx.globalAlpha=.72-i*.16;ctx.strokeStyle='#eaffff';ctx.lineWidth=2.5;
+    const r=18+i*17+Math.sin(time*2.4+i)*4;
+    ctx.beginPath();ctx.ellipse(x,WATER_Y+12,r,r*.25,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  // occasional jumping fish
+  const phase=(time*.55+spot.x*.001)%1;
+  if(phase<.32){
+    const t=phase/.32, fx=x-35+t*70, fy=WATER_Y+4-Math.sin(t*Math.PI)*48;
+    ctx.save();ctx.translate(fx,fy);ctx.rotate((t-.5)*1.2);
+    ellipse(0,0,17,7,'#c7e3e2');path([[-15,0],[-27,-9],[-27,9]]);ctx.fillStyle='#79aeb8';ctx.fill();ellipse(9,-2,2,2,'#17343a');ctx.restore();
+  }
+  // soft marker of light, cinematic rather than HUD arrow
+  ellipse(x,WATER_Y-18,34,8,'rgba(255,235,160,.28)');
+}
+function drawVillageDetails(){
+  // houses in world coordinates (mid layer)
+  drawMudhif(430-camX,592,1.05,1);
+  drawMudhif(105-camX,594,.72,-1);
+  drawMudhif(4620-camX,592,.92,-1);
+  drawPalm(790-camX,594,.92);
+  drawPalm(4325-camX,594,.78);
+  drawPalm(5010-camX,594,1.02);
+  // dock posts
+  for(const wx of [900,965,1030,4250,4320,4390]){
+    const x=wx-camX;line(x,566,x,WATER_Y+38,'#5b3d27',9);ellipse(x,562,8,6,'#7a5433');
+  }
+  line(875-camX,574,1055-camX,574,'#7a5433',8);
+  line(4225-camX,574,4415-camX,574,'#7a5433',8);
+  // net before pickup
+  if(!hasNet){
+    const x=735-camX,y=590;
+    ctx.strokeStyle='rgba(245,240,210,.9)';ctx.lineWidth=2;
+    for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(x-34+i*13,y-72);ctx.quadraticCurveTo(x-20+i*10,y-34,x-38+i*15,y-4);ctx.stroke();}
+    for(let j=0;j<5;j++){ctx.beginPath();ctx.moveTo(x-40,y-66+j*15);ctx.quadraticCurveTo(x,y-52+j*15,x+40,y-66+j*15);ctx.stroke();}
+    ellipse(x,y-78,34,7,'#8a5a33');
+  }
+  // memory shell
+  if(!hasShell){
+    const x=155-camX,y=578+Math.sin(time*2)*2;
+    ellipse(x,y,17,11,'#ffe3c2');ctx.strokeStyle='#d99a68';ctx.lineWidth=2;
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x+i*7,y-8);ctx.stroke();}
+    ellipse(x,y-22,22,6,'rgba(255,235,160,.35)');
+  }
+  // lookout reeds / flag
+  const lx=4780-camX;
+  line(lx,590,lx,430,'#6d4b2e',7);
+  ctx.fillStyle='#d94f45';ctx.beginPath();ctx.moveTo(lx,432);ctx.quadraticCurveTo(lx+42,420+Math.sin(time*4)*4,lx+72,438);ctx.quadraticCurveTo(lx+38,452,lx,458);ctx.closePath();ctx.fill();
+}
+function drawPeopleAndAnimals(){
+  drawBuffalo(1260,.92,true,1);
+  drawBuffalo(1510,.78,true,-1);
+  drawBuffalo(2250,1.02,true,1);
+  drawBuffalo(3020,.86,true,-1);
+  drawBuffalo(3860,.96,true,1);
+  drawBuffalo(4920,.9,false,-1);
+  // Ella
+  ellipse(ella.x-camX,594,24,6,'rgba(0,0,0,.22)');
+  drawPerson(ella.x-camX,ella.y,{face:-1,dress:'#f2b84b',shirt:'#f2b84b',scale:.88,wave:state===0});
+  // villager with basket + fisherman, peaceful life
+  drawPerson(620-camX,590,{face:-1,shirt:'#7a4f8f',pants:'#46365f',scale:.96,walk:time*1.2});
+  ellipse(598-camX,548,18,13,'#c58b45');
+  drawPerson(4525-camX,590,{face:1,shirt:'#315f7d',pants:'#4b3a2c',scale:.98});
+  line(4540-camX,545,4615-camX,500,'#6d4b2e',4);line(4615-camX,500,4615-camX,585,'rgba(255,255,255,.65)',1.5);
+}
+function drawForeground(){
+  // dark reed silhouettes at edges/bottom for cinematic depth
+  for(let i=0;i<12;i++){
+    const wx=i*520+((i*137)%210);
+    drawReedCluster(wx,1.18,true,1.22);
+  }
+  const grad=ctx.createLinearGradient(0,H-130,0,H);
+  grad.addColorStop(0,'rgba(3,25,28,0)');grad.addColorStop(1,'rgba(3,25,28,.42)');
+  ctx.fillStyle=grad;ctx.fillRect(0,H-130,W,130);
+  // vignette + film grain
+  const vg=ctx.createRadialGradient(W/2,H/2,H*.38,W/2,H/2,H*.86);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.28)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.globalAlpha=.035;ctx.fillStyle='#fff';
+  for(let i=0;i<90;i++) ctx.fillRect(rnd(i+Math.floor(time*18))*W,rnd(i+500+Math.floor(time*18))*H,1.4,1.4);
+  ctx.restore();
+}
+function draw(){
+  const sunset=clamp((player.x-3600)/1500,0,1)*(finished?1:.72);
+  ctx.save();
+  if(shake>0) ctx.translate((rnd(time*91)-.5)*shake,(rnd(time*113)-.5)*shake);
+  drawSky(sunset);
+  drawDistantReeds(0);
+  // far village silhouettes
+  drawMudhif(1750-camX*.55,566,.58,1);
+  drawMudhif(3350-camX*.55,570,.5,-1);
+  drawDistantReeds(1);
+  drawWater(sunset);
+  grounds.forEach(drawIsland);
+  drawVillageDetails();
+  // mid reeds in water
+  [1120,1420,1980,2380,2820,3260,3680,4050].forEach((x,i)=>drawReedCluster(x,.82+(i%3)*.12,false,1));
+  fishSpots.forEach(drawFishSpot);
+  drawPeopleAndAnimals();
+  drawBoat();
+  // player
+  if(!inBoat) ellipse(player.x-camX,player.y+4,25,6,'rgba(0,0,0,.24)');
+  drawPerson(player.x-camX,player.y,{face:player.face,walk:player.walk,shirt:'#16808a',pants:'#5b4632',sitting:inBoat,scale:1});
+  if(hasNet && !inBoat){
+    ctx.strokeStyle='rgba(245,240,210,.75)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(player.x-camX-player.face*20,player.y-38,15,22,.25,0,Math.PI*2);ctx.stroke();
+  }
+  // particles
+  for(const p of particles){
+    ctx.save();ctx.globalAlpha=clamp(p.life/p.max,0,1);ellipse(p.x-camX,p.y,p.size,p.size,p.color);ctx.restore();
+  }
+  drawForeground();
+  ctx.restore();
+}
+function frame(now){
+  const dt=clamp((now-last)/1000,0,.033);last=now;
+  update(dt);draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- Input ----------
+function bindHold(id,key){
+  const el=document.getElementById(id);
+  const on=e=>{e.preventDefault();keys[key]=true;el.classList.add('down');};
+  const off=e=>{e.preventDefault();keys[key]=false;el.classList.remove('down');};
+  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
+  el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);
+}
+bindHold('leftBtn','left');bindHold('rightBtn','right');
+document.getElementById('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+document.getElementById('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
+window.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=true;
+  if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=true;
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')jump();
+  if(e.code==='KeyE'||e.code==='Enter')interact();
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;
+  if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;
+});
+document.getElementById('startBtn').addEventListener('click',()=>{
+  titleEl.classList.add('hidden');reset();startAudio();
+});
+document.getElementById('againBtn').addEventListener('click',reset);
+
+// ---------- Gentle generated ambience (no external audio files) ----------
+let audioCtx=null,master=null,muted=false,birdTimer=null;
+function startAudio(){
+  if(audioCtx){audioCtx.resume();return;}
+  try{
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    master=audioCtx.createGain();master.gain.value=.16;master.connect(audioCtx.destination);
+    const len=audioCtx.sampleRate*2,buffer=audioCtx.createBuffer(1,len,audioCtx.sampleRate),data=buffer.getChannelData(0);
+    let lastVal=0;
+    for(let i=0;i<len;i++){const white=Math.random()*2-1;lastVal=(lastVal+.025*white)/1.025;data[i]=lastVal*2.4;}
+    const src=audioCtx.createBufferSource();src.buffer=buffer;src.loop=true;
+    const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;
+    const gain=audioCtx.createGain();gain.gain.value=.5;
+    src.connect(filter).connect(gain).connect(master);src.start();
+    const chirp=()=>{
+      if(!muted&&audioCtx){
+        const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+        o.type='sine';o.frequency.setValueAtTime(2100+Math.random()*900,t);
+        o.frequency.exponentialRampToValueAtTime(1500+Math.random()*500,t+.16);
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+        o.connect(g).connect(master);o.start(t);o.stop(t+.25);
+      }
+      birdTimer=setTimeout(chirp,2600+Math.random()*4200);
+    };
+    chirp();
+  }catch(e){/* audio is optional */}
+}
+document.getElementById('sound').addEventListener('click',e=>{
+  muted=!muted;e.currentTarget.textContent=muted?'🔇':'🔊';
+  if(master)master.gain.value=muted?0:.16;
+  if(!muted)startAudio();
+});
+})();
+</script>
+</body>
+</html>
