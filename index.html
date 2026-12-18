@@ -103,8 +103,11 @@ function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.flo
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
 const art={house:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),ilya:new Image(),ella:new Image(),npcs:new Image()};
-art.house.src='house.webp';art.village.src='village.webp';art.marsh.src='marsh.webp';art.floating.src='floating.webp';
-art.foreground.src='foreground.webp';art.ilya.src='ilya.webp';art.ella.src='ella.webp';art.npcs.src='npcs.webp';
+// إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
+for(const [name,img] of Object.entries(art)){
+  img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
+  img.src=name+'.webp';
+}
 const artReady=img=>img&&img.complete&&img.naturalWidth>0;
 
 // phases: 0 house, 1 leave/board, 2 sail gates, 3 village, 4 hideout, 5 big fish, 6 done
