@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/values android/app/src/main/java/com/ahmadeyad4/ahwargame
-          cp index.html village.webp marsh.webp foreground.webp characters.webp android/app/src/main/assets/
+          cp index.html *.webp android/app/src/main/assets/
           cat > android/settings.gradle <<'EOF_FILE_0'
           pluginManagement {
               repositories {
