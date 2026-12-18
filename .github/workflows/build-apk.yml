@@ -93,6 +93,8 @@ jobs:
           cat > android/app/src/main/AndroidManifest.xml <<'EOF_FILE_3'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <application
                   android:allowBackup="true"
                   android:hardwareAccelerated="true"
@@ -129,6 +131,7 @@ jobs:
           package com.ahmadeyad4.ahwargame;
 
           import android.app.Activity;
+          import android.content.SharedPreferences;
           import android.os.Bundle;
           import android.view.View;
           import android.view.WindowManager;
@@ -136,9 +139,29 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.Toast;
+
+          import java.io.BufferedReader;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.util.regex.Matcher;
+          import java.util.regex.Pattern;
 
           public class MainActivity extends Activity {
+              private static final String REPO = "Ahmadeyad4/ahwar-game";
+              private static final String[] GAME_FILES = {
+                      "index.html", "village.webp", "marsh.webp", "foreground.webp",
+                      "characters.webp", "ilya.webp", "ella.webp"
+              };
+
               private WebView webView;
+              private long lastUpdateCheck = 0;
+              private boolean updateRunning = false;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -159,10 +182,115 @@ jobs:
                   settings.setSupportZoom(false);
                   settings.setBuiltInZoomControls(false);
                   settings.setDisplayZoomControls(false);
+                  settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
                   webView.setWebViewClient(new WebViewClient());
                   webView.setWebChromeClient(new WebChromeClient());
                   setContentView(webView);
-                  webView.loadUrl("file:///android_asset/index.html");
+
+                  loadBestLocalCopy();
+                  checkForUpdate();
+              }
+
+              private File gameDir() {
+                  return new File(getFilesDir(), "game");
+              }
+
+              private void loadBestLocalCopy() {
+                  File downloaded = new File(gameDir(), "index.html");
+                  if (downloaded.exists() && downloaded.length() > 1000) {
+                      String sha = getSharedPreferences("game_update", MODE_PRIVATE).getString("sha", "local");
+                      webView.loadUrl("file://" + downloaded.getAbsolutePath() + "?v=" + sha);
+                  } else {
+                      webView.loadUrl("file:///android_asset/index.html");
+                  }
+              }
+
+              private void checkForUpdate() {
+                  long now = System.currentTimeMillis();
+                  if (updateRunning || now - lastUpdateCheck < 60_000) return;
+                  lastUpdateCheck = now;
+                  updateRunning = true;
+
+                  new Thread(() -> {
+                      try {
+                          String sha = fetchLatestSha();
+                          if (sha == null) return;
+                          SharedPreferences prefs = getSharedPreferences("game_update", MODE_PRIVATE);
+                          File downloadedIndex = new File(gameDir(), "index.html");
+                          if (sha.equals(prefs.getString("sha", "")) && downloadedIndex.exists()) return;
+
+                          File tempDir = new File(getFilesDir(), "game_tmp");
+                          deleteRecursively(tempDir);
+                          if (!tempDir.mkdirs()) return;
+                          for (String name : GAME_FILES) {
+                              download("https://raw.githubusercontent.com/" + REPO + "/" + sha + "/" + name,
+                                      new File(tempDir, name));
+                          }
+                          if (new File(tempDir, "index.html").length() < 1000) return;
+
+                          File targetDir = gameDir();
+                          deleteRecursively(targetDir);
+                          if (!tempDir.renameTo(targetDir)) return;
+                          prefs.edit().putString("sha", sha).apply();
+
+                          runOnUiThread(() -> {
+                              if (webView != null) {
+                                  webView.loadUrl("file://" + new File(targetDir, "index.html").getAbsolutePath() + "?v=" + sha);
+                                  Toast.makeText(this, "تم تحديث اللعبة", Toast.LENGTH_SHORT).show();
+                              }
+                          });
+                      } catch (Exception ignored) {
+                          // No internet or GitHub unavailable: keep playing the local copy.
+                      } finally {
+                          updateRunning = false;
+                      }
+                  }).start();
+              }
+
+              private String fetchLatestSha() throws Exception {
+                  HttpURLConnection conn = open("https://api.github.com/repos/" + REPO + "/commits/main");
+                  try (BufferedReader reader = new BufferedReader(
+                          new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                      StringBuilder body = new StringBuilder();
+                      String line;
+                      while ((line = reader.readLine()) != null) body.append(line);
+                      Matcher matcher = Pattern.compile("\"sha\"\\s*:\\s*\"([0-9a-f]{40})\"").matcher(body.toString());
+                      return matcher.find() ? matcher.group(1) : null;
+                  } finally {
+                      conn.disconnect();
+                  }
+              }
+
+              private void download(String url, File destination) throws Exception {
+                  HttpURLConnection conn = open(url);
+                  try (InputStream in = conn.getInputStream();
+                       FileOutputStream out = new FileOutputStream(destination)) {
+                      byte[] buffer = new byte[16 * 1024];
+                      int read;
+                      while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                  } finally {
+                      conn.disconnect();
+                  }
+                  if (destination.length() < 100) throw new IllegalStateException("Download too small");
+              }
+
+              private HttpURLConnection open(String url) throws Exception {
+                  HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                  conn.setConnectTimeout(10_000);
+                  conn.setReadTimeout(20_000);
+                  conn.setRequestProperty("User-Agent", "AhwarGame-Android");
+                  conn.setRequestProperty("Accept", "application/vnd.github+json");
+                  if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                      throw new IllegalStateException("HTTP " + conn.getResponseCode());
+                  }
+                  return conn;
+              }
+
+              private void deleteRecursively(File file) {
+                  if (file == null || !file.exists()) return;
+                  File[] children = file.listFiles();
+                  if (children != null) for (File child : children) deleteRecursively(child);
+                  file.delete();
               }
 
               private void hideSystemUi() {
@@ -192,6 +320,7 @@ jobs:
                   super.onResume();
                   if (webView != null) webView.onResume();
                   hideSystemUi();
+                  checkForUpdate();
               }
 
               @Override
