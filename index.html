@@ -35,11 +35,18 @@
   .start.ghost{background:rgba(255,248,220,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
   @container (max-height:340px){.controls-help{display:none}.card p{margin-bottom:2cqh}}
   .start:active{transform:scale(.97)}
+  #title{background:linear-gradient(180deg,rgba(4,25,35,.18),rgba(4,25,35,0) 45%,rgba(4,25,35,.42)),url('title.webp') center/cover no-repeat}
+  #title .card{align-self:start;margin-top:4cqh}
   #ending{background:linear-gradient(180deg,rgba(30,18,38,.12),rgba(10,12,28,.72))}
   #lockUI{position:absolute;z-index:9;right:50%;bottom:130px;transform:translateX(50%);display:none;gap:14px;direction:ltr}
   #lockUI.show{display:flex}
   .sym{width:74px;height:74px;border-radius:18px;border:2px solid rgba(255,231,173,.8);background:rgba(23,52,58,.78);color:#ffe7ad;font-size:34px;cursor:pointer;backdrop-filter:blur(5px)}
-  .sym small{display:block;font-size:13px;font-weight:800}
+  .sym small{display:block;font-size:13px;font-weight:800;margin-top:38px;text-shadow:0 1px 3px #000}
+  .sym{background-image:url('icons.webp');background-size:400% 300%;background-repeat:no-repeat;background-color:rgba(23,52,58,.78)}
+  .sym[data-sym=reed]{background-position:100% 0}
+  .sym[data-sym=moon]{background-position:0 50%}
+  .sym[data-sym=fish]{background-position:33.33% 0}
+  #secrets{padding-left:44px;background-image:url('icons.webp');background-size:160px 120px;background-position:4px -6px;background-repeat:no-repeat}
   .sym.picked{background:rgba(255,213,128,.9);color:#17343a}
   #rotate{display:none;position:absolute;z-index:20;inset:8px 12px auto 12px;text-align:center;background:#000a;border-radius:14px;padding:7px;font-size:13px;pointer-events:none}
   @media (orientation:portrait){body.playing #rotate{display:block}#dialogue{bottom:122px}}
@@ -51,14 +58,14 @@
   <main id="stage" aria-label="لعبة عودة الماء">
     <canvas id="game" width="1280" height="720"></canvas>
     <div id="objective" class="pill">المرحلة الأولى: صباح في الأهوار</div>
-    <div id="secrets" class="pill">✦ 0 / 5</div>
+    <div id="secrets" class="pill">0 / 5</div>
     <button id="sound" class="pill" aria-label="الصوت">🔊</button>
     <div id="dialogue"></div>
     <div id="prompt"></div>
     <div id="lockUI">
-      <button class="sym" data-sym="reed">🌾<small>قصبة</small></button>
-      <button class="sym" data-sym="moon">🌙<small>هلال</small></button>
-      <button class="sym" data-sym="fish">🐟<small>سمكة</small></button>
+      <button class="sym" data-sym="reed"><small>قصبة</small></button>
+      <button class="sym" data-sym="moon"><small>هلال</small></button>
+      <button class="sym" data-sym="fish"><small>سمكة</small></button>
     </div>
     <div id="moveControls" class="controls">
       <button class="btn" id="leftBtn" aria-label="يسار">◀</button>
@@ -102,7 +109,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -178,7 +185,7 @@ const dialogueActive=()=>dlgTimer>0||dlgQueue.length>0;
 
 function setObjective(t){objectiveEl.textContent=t;}
 function secretCount(){return Object.values(secrets).filter(Boolean).length;}
-function updateSecrets(){secretsEl.textContent=`✦ ${secretCount()} / 5`;}
+function updateSecrets(){secretsEl.textContent=`${secretCount()} / 5`;}
 function gainSecret(k){if(!secrets[k]){secrets[k]=true;updateSecrets();burst(player.x,player.y-70,'#ffe7ad',20);}}
 function save(){
   try{localStorage.setItem('ahwar-save',JSON.stringify({phase,secrets,fishCaught}));}catch(e){}
@@ -827,43 +834,39 @@ function drawDoorLeaf(left,bottom,width,height,open){
   }
 }
 function drawHouseExterior(){
-  const doorCenter=1218,hw=620,hh=hw*776/1200;
-  const left=doorCenter-hw*.660-camX,bottom=GROUND+34,top=bottom-hh;
-  if(left+hw<-80||left>W+80)return;
-  ellipse(doorCenter-camX,GROUND+22,300,18,'rgba(20,45,45,.24)');
-  if(artReady(art.housefront)){
+  const doorCenter=1218;
+  if(artReady(art.housedooranim)){
+    const hw=540,hh=hw*480/400,left=doorCenter-hw*.5-camX,bottom=GROUND+30,top=bottom-hh;
+    if(left+hw<-80||left>W+80)return;
+    ellipse(doorCenter-camX,GROUND+22,270,17,'rgba(20,45,45,.24)');
+    const pos=clamp(exteriorDoorOpen,0,1)*4,frame=Math.min(3,Math.floor(pos)),frac=pos-frame;
     ctx.save();ctx.shadowColor='rgba(35,45,35,.35)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;
-    ctx.drawImage(art.housefront,left,top,hw,hh);ctx.restore();
-  }
-  // إيلا تلوّح من العتبة أثناء الخروج ثم تختفي خلف الباب المنغلق
-  const doorW=112,doorH=218,doorLeft=doorCenter-doorW/2-camX,doorBottom=GROUND+4;
-  if(cinematic&&cinematic.type==='door'&&cinematic.switched&&exteriorDoorOpen>.18){
-    ctx.save();ctx.globalAlpha=Math.min(1,exteriorDoorOpen*1.8);
-    const waveSeq=[0,1,2,3,2,1];
-    drawElla(doorCenter-camX-8,GROUND+2,1,1,waveSeq[Math.floor(time*3)%waveSeq.length],82);
+    ctx.drawImage(art.housedooranim,frame*400,0,400,480,left,top,hw,hh);
+    if(frac>0){ctx.globalAlpha=frac;ctx.drawImage(art.housedooranim,(frame+1)*400,0,400,480,left,top,hw,hh);}
     ctx.restore();
+    if(cinematic&&cinematic.type==='door'&&cinematic.switched&&exteriorDoorOpen>.18){
+      ctx.save();ctx.globalAlpha=Math.min(1,exteriorDoorOpen*1.8);
+      const waveSeq=[0,1,2,3,2,1];
+      drawElla(doorCenter-camX-8,GROUND+2,1,1,waveSeq[Math.floor(time*3)%waveSeq.length],82);
+      ctx.restore();
+    }
+    return;
   }
-  drawDoorLeaf(doorLeft,doorBottom,doorW,doorH,exteriorDoorOpen);
+  const hw=620,hh=hw*776/1200,left=doorCenter-hw*.660-camX,bottom=GROUND+34,top=bottom-hh;
+  if(left+hw<-80||left>W+80)return;
+  if(artReady(art.housefront))ctx.drawImage(art.housefront,left,top,hw,hh);
+  drawDoorLeaf(doorCenter-56-camX,GROUND+4,112,218,exteriorDoorOpen);
 }
 function drawInteriorDoor(wx,open){
-  const doorW=118,doorH=238,left=wx-doorW/2-camX,bottom=GROUND+3;
-  if(left+doorW<-80||left>W+80)return;
-  // ضوء دافئ خلف الضلفة يتسع مع الفتح
-  const lg=ctx.createLinearGradient(0,bottom-doorH,0,bottom);
-  lg.addColorStop(0,`rgba(255,244,196,${.25+.7*open})`);
-  lg.addColorStop(.65,`rgba(190,232,224,${.18+.55*open})`);
-  lg.addColorStop(1,`rgba(255,214,140,${.22+.45*open})`);
-  ctx.fillStyle=lg;ctx.beginPath();
-  ctx.moveTo(left,bottom);ctx.lineTo(left,bottom-doorH+42);
-  ctx.quadraticCurveTo(left+doorW/2,bottom-doorH-10,left+doorW,bottom-doorH+42);
-  ctx.lineTo(left+doorW,bottom);ctx.closePath();ctx.fill();
-  if(open>.02){
-    const wedge=ctx.createLinearGradient(left,0,left-240*open,0);
-    wedge.addColorStop(0,`rgba(255,226,160,${.30*open})`);wedge.addColorStop(1,'rgba(255,226,160,0)');
-    ctx.fillStyle=wedge;ctx.beginPath();
-    ctx.moveTo(left,bottom-8);ctx.lineTo(left-240*open,bottom+26);ctx.lineTo(left+doorW,bottom+26);ctx.lineTo(left+doorW,bottom-8);ctx.closePath();ctx.fill();
+  const x=wx-camX,bottom=GROUND+3,w=158,h=252;
+  if(x+w<-80||x-w>W+80)return;
+  if(artReady(art.interiordoor)){
+    const pos=clamp(open,0,1)*4,frame=Math.min(3,Math.floor(pos)),frac=pos-frame;
+    ctx.drawImage(art.interiordoor,frame*300,0,300,480,x-w/2,bottom-h,w,h);
+    if(frac>0){ctx.save();ctx.globalAlpha=frac;ctx.drawImage(art.interiordoor,(frame+1)*300,0,300,480,x-w/2,bottom-h,w,h);ctx.restore();}
+    return;
   }
-  drawDoorLeaf(left,bottom,doorW,doorH,open);
+  drawDoorLeaf(x-w/2,bottom,w,h,open);
 }
 function drawProp(idx,x,bottom,w){
   if(!artReady(art.props))return false;
@@ -904,8 +907,6 @@ function drawProps(){
     else if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],112);
     else drawElla(ella.x-camX,ella.y+3,ellaFaceVis,6,2,112);
     drawHouseProp(8,ella.x+72-camX,GROUND+2,54);
-    drawHouseProp(5,350-camX,GROUND+2,74);
-    drawHouseProp(4,1010-camX,GROUND-118,62);
     // باب قصب واضح عند مخرج البيت
     drawInteriorDoor(1120,houseDoorOpen);
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1120,GROUND-214);
