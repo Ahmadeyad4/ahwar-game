@@ -1067,7 +1067,7 @@ function drawHouseExterior(){
   drawDoorLeaf(doorCenter-56-camX,GROUND+4,112,218,exteriorDoorOpen);
 }
 function drawInteriorDoor(wx,open){
-  const x=1102,bottom=542,w=192,h=368;
+  const x=1170,bottom=602,w=150,h=380;
   if(x+w<-80||x-w>W+80)return;
   if(artReady(art.interiordoor)){
     const pos=clamp(open,0,1)*4,frame=Math.min(3,Math.floor(pos)),frac=pos-frame;
