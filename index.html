@@ -12,12 +12,12 @@
   body:not(.playing) #objective,body:not(.playing) #secrets,body:not(.playing) #sound,body:not(.playing) .controls{display:none!important}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .pill{position:absolute;z-index:5;background:rgba(5,35,43,.58);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(7px);border-radius:999px;padding:8px 15px;text-shadow:0 1px 3px #000}
-  #objective{top:14px;right:50%;transform:translateX(50%);font-size:clamp(13px,2.2vw,21px);font-weight:700;white-space:nowrap;max-width:92%}
-  #secrets{top:14px;left:14px;font-size:clamp(13px,2vw,19px);font-weight:700;direction:ltr;unicode-bidi:isolate}
+  #objective{display:none;top:14px;right:50%;transform:translateX(50%);font-size:clamp(13px,2.2vw,21px);font-weight:700;white-space:nowrap;max-width:92%}
+  #secrets{display:none;top:14px;left:14px;font-size:clamp(13px,2vw,19px);font-weight:700;direction:ltr;unicode-bidi:isolate}
   #sound{top:14px;right:14px;width:44px;height:44px;padding:0;font-size:20px;cursor:pointer;color:#fff}
-  #dialogue{position:absolute;z-index:6;right:50%;bottom:96px;transform:translateX(50%) translateY(12px);width:min(720px,88%);text-align:center;font-size:clamp(16px,2.6vw,25px);line-height:1.65;font-weight:650;text-shadow:0 2px 8px #000,0 0 22px #000;opacity:0;transition:.35s;pointer-events:none}
+  #dialogue{position:absolute;z-index:6;right:50%;bottom:84px;transform:translateX(50%) translateY(12px);width:min(720px,88%);text-align:center;font-size:clamp(14px,2.1vw,20px);line-height:1.65;font-weight:650;text-shadow:0 2px 8px #000,0 0 22px #000;opacity:0;transition:.35s;pointer-events:none}
   #dialogue.show{opacity:1;transform:translateX(50%) translateY(0)}
-  #prompt{position:absolute;z-index:6;right:50%;bottom:70px;transform:translateX(50%);background:rgba(255,248,220,.92);color:#17343a;border-radius:999px;padding:6px 14px;font-size:clamp(13px,2vw,18px);font-weight:800;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+  #prompt{display:none;position:absolute;z-index:6;right:50%;bottom:70px;transform:translateX(50%);background:rgba(255,248,220,.92);color:#17343a;border-radius:999px;padding:6px 14px;font-size:clamp(13px,2vw,18px);font-weight:800;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
   #prompt.show{opacity:1}
   .controls{position:absolute;z-index:7;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;direction:ltr}
   #moveControls{left:16px}
@@ -63,18 +63,18 @@
     <div id="dialogue"></div>
     <div id="prompt"></div>
     <div id="lockUI">
-      <button class="sym" data-sym="reed"><small>قصبة</small></button>
-      <button class="sym" data-sym="moon"><small>هلال</small></button>
-      <button class="sym" data-sym="fish"><small>سمكة</small></button>
+      <button class="sym" data-sym="reed"></button>
+      <button class="sym" data-sym="moon"></button>
+      <button class="sym" data-sym="fish"></button>
     </div>
     <div id="moveControls" class="controls">
       <button class="btn" id="leftBtn" aria-label="يسار">◀</button>
       <button class="btn" id="rightBtn" aria-label="يمين">▶</button>
     </div>
     <div id="actControls" class="controls">
-      <button class="btn small" id="crouchBtn" aria-label="انحناء">انحنِ</button>
-      <button class="btn small" id="jumpBtn" aria-label="قفز">قفز</button>
-      <button class="btn small" id="actBtn" aria-label="تفاعل">فعل</button>
+      <button class="btn small" id="crouchBtn" aria-label="انحناء">⬇</button>
+      <button class="btn small" id="jumpBtn" aria-label="قفز">⬆</button>
+      <button class="btn small" id="actBtn" aria-label="تفاعل">✦</button>
     </div>
     <section id="title" class="overlay">
       <div class="card">
