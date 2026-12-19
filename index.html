@@ -109,7 +109,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image(),bed:new Image(),ilyasleep:new Image(),houseempty:new Image(),housefurniture:new Image(),frontdoor:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image(),bed:new Image(),ilyasleep:new Image(),houseempty:new Image(),housefurniture:new Image(),frontdoor:new Image(),housedoors:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -262,7 +262,7 @@ function currentAction(){
     if(!chestOpen&&dist(player.x,640)<95)return{label:'افتح صندوق أبيك',run:openLock};
     if(dist(player.x,210)<85)return{label:'فتّش الموقد',run:()=>say('جمر خفيف ورائحة خبز. أمك صحت قبلك كالعادة.',false)};
     if(dist(player.x,1000)<90)return{label:'فتّش الشباك',run:()=>say('شباك أبيك، مرقّعة بإتقان. علامة صغيرة محفورة على الطافية: قصبة وهلال.',false)};
-    if(hasNecklace&&dist(player.x,882)<100)return{label:'افتح الباب واخرج',run:leaveHouse};
+    if(hasNecklace&&dist(player.x,1030)<100)return{label:'افتح الباب واخرج',run:leaveHouse};
   }
   if(phase===1&&dist(player.x,1245)<125)return{label:'افتح الباب وادخل البيت',run:enterHouse};
   if(phase===1&&dist(player.x,boat.x)<140)return{label:'اركب المشحوف',run:boardBoat};
@@ -552,13 +552,13 @@ function updateCinematic(dt){
     else if(t<2.0){autoWalkTo(1198,118,dt);sceneFade=smoothstep(1.35,2.0,t);}
     else{
       if(!cinematic.switched){
-        cinematic.switched=true;phase=0;player.x=882;player.y=GROUND;player.face=-1;
+        cinematic.switched=true;phase=0;player.x=1030;player.y=GROUND;player.face=-1;
         houseDoorOpen=1;camX=0;save();
         setObjective('المهمة: اركب المشحوف');
       }
       sceneFade=1-smoothstep(2.0,2.7,t);
       houseDoorOpen=1-smoothstep(2.1,2.85,t);
-      autoWalkTo(812,105,dt);
+      autoWalkTo(960,105,dt);
       if(t>=2.95){cinematic=null;sceneFade=0;houseDoorOpen=0;player.vx=0;}
     }
     return;
@@ -567,9 +567,9 @@ function updateCinematic(dt){
     const t=cinematic.t;
     houseDoorOpen=smoothstep(.08,.95,t);
     if(t<.95){
-      autoWalkTo(862,105,dt);sceneFade=0;
+      autoWalkTo(1010,105,dt);sceneFade=0;
     }else if(t<2.1){
-      autoWalkTo(945,118,dt);
+      autoWalkTo(1090,118,dt);
       sceneFade=smoothstep(1.42,2.1,t);
     }else{
       if(!cinematic.switched){
@@ -665,7 +665,7 @@ function update(dt){
         particles.push({x:player.x-player.face*14,y:player.y-2,vx:-player.face*28,vy:-24,life:.45,max:.45,color:'rgba(232,220,170,.75)',size:3,grav:55});
       }
       player.x=clamp(player.x+player.vx*dt,45,WORLD-45);
-      if(phase===0)player.x=clamp(player.x,60,1010);
+      if(phase===0)player.x=clamp(player.x,60,1160);
       if(phase===1)player.x=clamp(player.x,1180,1760);
       if(phase===3)player.x=clamp(player.x,4960,6800);
       if(phase===4)player.x=clamp(player.x,7560,8840);
@@ -833,7 +833,16 @@ function drawBackground(){
   drawBgImage(art.marsh,Math.max(marshA,.0),.10);
   drawBgImage(art.village,villageA,.16);
   drawBgImage(art.floating,floatA,.13);
-  if(houseA>0){const hi=artReady(art.houseempty)?art.houseempty:art.house;if(artReady(hi)){ctx.save();ctx.globalAlpha=houseA;ctx.drawImage(hi,0,0,W,H);ctx.restore();}}
+  if(houseA>0){
+    ctx.save();ctx.globalAlpha=houseA;
+    if(artReady(art.housedoors)){
+      const ph=art.housedoors.naturalHeight/5,pos=clamp(houseDoorOpen,0,1)*4,fr=Math.min(3,Math.floor(pos)),frac=pos-fr;
+      ctx.drawImage(art.housedoors,0,fr*ph,art.housedoors.naturalWidth,ph,0,0,W,H);
+      if(frac>0){ctx.globalAlpha=houseA*frac;ctx.drawImage(art.housedoors,0,(fr+1)*ph,art.housedoors.naturalWidth,ph,0,0,W,H);}
+    }else if(artReady(art.houseempty))ctx.drawImage(art.houseempty,0,0,W,H);
+    else if(artReady(art.house))ctx.drawImage(art.house,0,0,W,H);
+    ctx.restore();
+  }
   // ضباب وقصب يغطيان لحظة امتزاج لوحتين حتى لا تبدو اللعبة مقطعة
   const blend=Math.max(villageA*(1-villageA),floatA*(1-floatA))*4;
   if(phase>0&&blend>.04){
@@ -1132,7 +1141,6 @@ function drawProps(){
     drawHouseProp(8,ella.x+72-camX,GROUND+2,54);
     drawCell(art.bed,480,240,sleeping?1:0,0,215-camX,GROUND+10,300,150);
     // باب قصب واضح عند مخرج البيت
-    drawInteriorDoor(1120,houseDoorOpen);
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
   if(phase>=1&&camX<1700)drawHouseExterior();
