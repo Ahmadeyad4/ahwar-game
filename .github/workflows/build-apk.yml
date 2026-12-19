@@ -156,9 +156,9 @@ jobs:
               private static final String REPO = "Ahmadeyad4/ahwar-game";
               private static final String[] GAME_FILES = {
                       "index.html", "village.webp", "marsh.webp", "foreground.webp",
-                      "characters.webp", "ilya.webp", "ilyaturn.webp", "ella.webp", "ellaturn.webp",
-                      "house.webp", "floating.webp", "npcs.webp", "npcturn.webp",
-                      "housefront.webp", "housedoor.webp", "foreground2.webp", "boat.webp", "buffalo.webp", "props.webp", "houseprops.webp", "birds.webp", "fish.webp", "env.webp", "title.webp", "icons.webp", "housedooranim.webp", "interiordoor.webp", "stampede.webp", "ilyarun.webp", "obstacles.webp", "land.webp", "dryland.webp", "military.webp", "dust.webp", "bed.webp", "ilyasleep.webp", "houseempty.webp", "housefurniture.webp", "frontdoor.webp", "housedoors.webp"
+                      "ilya.webp", "ilyaturn.webp", "ella.webp", "ellaturn.webp",
+                      "floating.webp", "npcs.webp", "npcturn.webp",
+                      "housefront.webp", "housedoor.webp", "foreground2.webp", "boat.webp", "buffalo.webp", "props.webp", "houseprops.webp", "birds.webp", "fish.webp", "env.webp", "title.webp", "icons.webp", "housedooranim.webp", "stampede.webp", "ilyarun.webp", "obstacles.webp", "land.webp", "dryland.webp", "military.webp", "dust.webp", "bed.webp", "ilyasleep.webp", "housefurniture.webp", "housedoors.webp"
               };
 
               private WebView webView;
