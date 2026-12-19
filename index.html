@@ -1110,7 +1110,7 @@ function drawProps(){
     F(11,728,330,140,165);              // السمك المعلّق
     F(7,762,452,190,150);                // الرف
     F(0,392,GROUND+12,165,140);          // الموقد
-    F(1,392,GROUND-92,78,78);            // القوري فوق الموقد
+    F(1,392,GROUND-68,62,62);            // القوري فوق الموقد
     F(4,800,GROUND+12,100,128);          // الجرة
     F(5,700,GROUND+12,88,80);           // السلة
     F(8,548,GROUND+12,58,105);           // الفانوس
@@ -1139,7 +1139,7 @@ function drawProps(){
     else if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],112);
     else drawElla(ella.x-camX,ella.y+3,ellaFaceVis,6,2,112);
     drawHouseProp(8,ella.x+72-camX,GROUND+2,54);
-    drawCell(art.bed,480,240,sleeping?1:0,0,215-camX,GROUND+10,300,150);
+    drawCell(art.bed,480,240,sleeping?1:0,0,210-camX,GROUND+10,260,130);
     // باب قصب واضح عند مخرج البيت
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
@@ -1458,13 +1458,13 @@ function draw(){
       if(sleeping.stage==='lie')fr=sleeping.t<.55?0:(sleeping.t<1.1?1:2);
       else if(sleeping.stage==='sleep')fr=Math.floor(sleeping.t/4)%2?3:2;
       else fr=sleeping.t<.8?4:5;
-      drew=drawCell(art.ilyasleep,300,300,fr,0,222-camX,GROUND-30,128,128);
+      drew=drawCell(art.ilyasleep,300,300,fr,0,218-camX,GROUND-24,104,104);
       if(sleeping.stage==='sleep'){
         ctx.save();ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='800 30px system-ui';
         const bob=Math.sin(time*2)*5;
-        ctx.fillText('Z',272-camX,GROUND-132+bob);
-        ctx.font='800 22px system-ui';ctx.fillText('z',296-camX,GROUND-152-bob);
-        ctx.font='800 16px system-ui';ctx.fillText('z',314-camX,GROUND-166-bob);
+        ctx.fillText('Z',258-camX,GROUND-112+bob);
+        ctx.font='800 22px system-ui';ctx.fillText('z',280-camX,GROUND-130-bob);
+        ctx.font='800 16px system-ui';ctx.fillText('z',296-camX,GROUND-144-bob);
         ctx.restore();
       }
     }
