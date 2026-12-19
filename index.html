@@ -109,7 +109,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image(),bed:new Image(),ilyasleep:new Image(),houseempty:new Image(),housefurniture:new Image(),frontdoor:new Image(),housedoors:new Image()};
+const art={housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image(),bed:new Image(),ilyasleep:new Image(),housefurniture:new Image(),housedoors:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -128,7 +128,8 @@ let fishing=null,bigFishCaught=false,endingTimer=-1,pushTimer=0,stepTimer=0,acti
 let cinematic=null,sceneFade=0,houseDoorOpen=0,exteriorDoorOpen=0,activeSpeaker=null;
 // مشهد هروب قطيع الجاموس (بداية المرحلة الثانية)
 let stampede=null;
-let sleeping=null; // {t,stage:'lie'|'sleep'|'wake'}
+let sleeping=null;
+let doorArmed=true; // {t,stage:'lie'|'sleep'|'wake'}
 const STAMP_OBS=[
  {x:1250,kind:0,w:250,h:140,hit:98},{x:2180,kind:1,w:220,h:150,hit:92},
  {x:3420,kind:2,w:200,h:200,hit:100},{x:4120,kind:3,w:320,h:205,hit:105,pass:true}
@@ -345,7 +346,7 @@ function wakeUp(){
   if(!sleeping||sleeping.stage!=='sleep')return;
   sleeping={t:0,stage:'wake'};
 }
-function enterHouse(){
+function enterHouse(){doorArmed=false;
   if(cinematic||phase!==1)return;
   clearDialogue();player.face=-1;
   cinematic={type:'enter',t:0,switched:false};
@@ -616,6 +617,10 @@ function update(dt){
     if(fishing.meter<0){fishing.meter=0;fishing.dir=1;}
   }
   updateFacing(dt);updateCinematic(dt);
+  if(phase===0&&started&&!cinematic&&!sleeping){
+    if(dist(player.x,1030)>240)doorArmed=true;
+    else if(doorArmed&&hasNecklace&&dist(player.x,1030)<150){doorArmed=false;leaveHouse();}
+  }
   const dir=(keys.right?1:0)-(keys.left?1:0);
   if(sleeping){
     sleeping.t+=dt;player.vx=0;
@@ -839,8 +844,7 @@ function drawBackground(){
       const ph=art.housedoors.naturalHeight/5,pos=clamp(houseDoorOpen,0,1)*4,fr=Math.min(3,Math.floor(pos)),frac=pos-fr;
       ctx.drawImage(art.housedoors,0,fr*ph,art.housedoors.naturalWidth,ph,0,0,W,H);
       if(frac>0){ctx.globalAlpha=houseA*frac;ctx.drawImage(art.housedoors,0,(fr+1)*ph,art.housedoors.naturalWidth,ph,0,0,W,H);}
-    }else if(artReady(art.houseempty))ctx.drawImage(art.houseempty,0,0,W,H);
-    else if(artReady(art.house))ctx.drawImage(art.house,0,0,W,H);
+    }
     ctx.restore();
   }
   // ضباب وقصب يغطيان لحظة امتزاج لوحتين حتى لا تبدو اللعبة مقطعة
@@ -1074,17 +1078,6 @@ function drawHouseExterior(){
   if(left+hw<-80||left>W+80)return;
   if(artReady(art.housefront))ctx.drawImage(art.housefront,left,top,hw,hh);
   drawDoorLeaf(doorCenter-56-camX,GROUND+4,112,218,exteriorDoorOpen);
-}
-function drawInteriorDoor(wx,open){
-  const x=882,bottom=582,w=190,h=390;
-  if(x+w<-80||x-w>W+80)return;
-  if(artReady(art.frontdoor)){
-    const pos=clamp(open,0,1)*4,frame=Math.min(3,Math.floor(pos)),frac=pos-frame;
-    ctx.drawImage(art.frontdoor,frame*300,0,300,480,x-w/2,bottom-h,w,h);
-    if(frac>0){ctx.save();ctx.globalAlpha=frac;ctx.drawImage(art.frontdoor,(frame+1)*300,0,300,480,x-w/2,bottom-h,w,h);ctx.restore();}
-    return;
-  }
-  drawDoorLeaf(x-w/2,bottom,w,h,open);
 }
 function drawProp(idx,x,bottom,w){
   if(!artReady(art.props))return false;
@@ -1458,13 +1451,13 @@ function draw(){
       if(sleeping.stage==='lie')fr=sleeping.t<.55?0:(sleeping.t<1.1?1:2);
       else if(sleeping.stage==='sleep')fr=Math.floor(sleeping.t/4)%2?3:2;
       else fr=sleeping.t<.8?4:5;
-      drew=drawCell(art.ilyasleep,300,300,fr,0,196-camX,GROUND-16,104,104);
+      drew=drawCell(art.ilyasleep,300,300,fr,0,172-camX,GROUND-12,104,104);
       if(sleeping.stage==='sleep'){
         ctx.save();ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='800 30px system-ui';
         const bob=Math.sin(time*2)*5;
-        ctx.fillText('Z',238-camX,GROUND-104+bob);
-        ctx.font='800 22px system-ui';ctx.fillText('z',260-camX,GROUND-122-bob);
-        ctx.font='800 16px system-ui';ctx.fillText('z',276-camX,GROUND-136-bob);
+        ctx.fillText('Z',214-camX,GROUND-100+bob);
+        ctx.font='800 22px system-ui';ctx.fillText('z',236-camX,GROUND-118-bob);
+        ctx.font='800 16px system-ui';ctx.fillText('z',252-camX,GROUND-132-bob);
         ctx.restore();
       }
     }
