@@ -130,11 +130,11 @@ let cinematic=null,sceneFade=0,houseDoorOpen=0,exteriorDoorOpen=0,activeSpeaker=
 let stampede=null;
 const STAMP_OBS=[
  {x:1250,kind:0,w:250,h:140,hit:98},{x:2180,kind:1,w:220,h:150,hit:92},
- {x:3420,kind:2,w:200,h:200,hit:100},{x:4120,kind:3,w:320,h:205,hit:105}
+ {x:3420,kind:2,w:200,h:200,hit:100},{x:4120,kind:3,w:320,h:205,hit:105,pass:true}
 ];
 function resetStampede(){
   stampede={t:0,wait:0,herdX:-700,started:false,hide:0,hideDone:false,reveal:0,ended:false,stumble:0,
-    obs:STAMP_OBS.map(o=>({...o,smashed:false})),fx:[],dead:0};
+    obs:STAMP_OBS.map(o=>({...o,smashed:false})),fx:[],dead:0,herdLane:0};
 }
 let motherFaceVis=1,motherFaceShown=1,motherTurnT=1,ellaFaceVis=-1,ellaFaceShown=-1,ellaTurnT=1;
 const secrets={map:false,buffalo:false,machine:false,notebook:false,shell:false};
@@ -460,8 +460,8 @@ function startStampedeScene(intro){
 }
 function hideFromHerd(){
   if(!stampede||stampede.hide||stampede.hideDone)return;
-  stampede.hide=.001;player.vx=0;setObjective('المهمة: ابقَ مختبئاً');
-  say(['إيليا: هاي الفتحة… بسرعة، ادخل!']);
+  stampede.hide=.001;player.vx=0;setObjective('المهمة: ابقَ داخل القصب');
+  say(['إيليا: أطبّ داخل القصب… وخلي القطيع يروح بالطريق!']);
 }
 function climbLookout(){
   if(!stampede||stampede.reveal)return;
@@ -649,12 +649,17 @@ function update(dt){
   else promptEl.classList.remove('show');
 }
 
-function stampedeGroundY(x){
+const BALE_STEPS=[
+  {x1:1470,x2:1940,y:528},{x1:1545,x2:1940,y:469},{x1:1635,x2:1940,y:410}
+];
+function stampedeGroundY(x,py){
   let gy=GROUND;
   // جذع النخلة المائل: يصعد فوقه ويركض لنهايته ثم يقفز فوق السياج
   gy-=152*smoothstep(790,1110,x)*(1-smoothstep(1135,1190,x));
-  // الصعود فوق بالات القصب ثم النزول
-  gy-=205*smoothstep(1460,1700,x)*(1-smoothstep(1780,1980,x));
+  // بالات القصب درجات: يصعدها بالقفز درجة درجة، مو بالمشي
+  for(const b of BALE_STEPS){
+    if(x>=b.x1&&x<=b.x2&&py!==undefined&&py<=b.y+26)gy=Math.min(gy,b.y);
+  }
   // التل المرتفع بعد الفتحة
   gy-=158*smoothstep(5080,5430,x);
   return gy;
@@ -670,7 +675,7 @@ function updateStampede(dt,dir){
   // --- الاختباء: إيليا يدخل الفتحة والقطيع يمر ---
   if(st.hide>0&&!st.hideDone){
     st.hide+=dt;
-    player.x=lerp(player.x,4750,1-Math.pow(.01,dt));player.y=GROUND;player.vx=0;player.face=1;
+    player.x=lerp(player.x,4750,1-Math.pow(.01,dt));player.y=lerp(player.y,GROUND-24,1-Math.pow(.01,dt));player.vx=0;player.face=1;
     if(st.started)st.herdX+=dt*395;
     shake=Math.max(shake,3.2);
     if(st.hide>5.6){
@@ -698,17 +703,24 @@ function updateStampede(dt,dir){
     const speed=st.stumble>0?305:(dir>0?368:235);
     player.vx=lerp(player.vx,dir*speed,1-Math.pow(.0005,dt));
     if(dir){player.face=dir;player.walk+=dt*Math.abs(player.vx)*.06;}
+    const prevX=player.x;
     player.x=clamp(player.x+player.vx*dt,120,5620);
+    for(const b of BALE_STEPS){
+      if(prevX<=b.x1-13&&player.x>=b.x1-14&&player.y>b.y+26){
+        player.x=b.x1-14;player.vx=Math.min(player.vx,0);
+        if(st.stumble<=0){st.stumble=.4;say(['إيليا: أصعدها بالقفز، درجة درجة!'],false);}
+      }
+    }
     // اصطدام العقبات: لازم يقفز فوقها
     for(const o of st.obs){
-      if(o.smashed)continue;
+      if(o.smashed||o.pass)continue;
       if(Math.abs(player.x-o.x)<o.w/2-44&&player.y>GROUND-o.hit&&player.vy>=-40){
         player.x=o.x-(o.w/2-44);player.vx=Math.min(player.vx,0);
         if(st.stumble<=0){st.stumble=.55;shake=Math.max(shake,3);say(['إيليا: لازم أقفز فوقها!'],false);}
       }
     }
     player.vy+=1450*dt;player.y+=player.vy*dt;
-    const gy=stampedeGroundY(player.x);
+    const gy=stampedeGroundY(player.x,player.y);
     if(player.y>=gy){player.y=gy;player.vy=0;player.onGround=true;}else player.onGround=false;
     // الحفرة
     if(player.x>2640&&player.x<2900&&player.onGround){
@@ -718,11 +730,13 @@ function updateStampede(dt,dir){
     }
     // تلميح المهمة حسب المكان
     if(!st.hideDone){
-      if(player.x>4380)setObjective('المهمة: اختبئ في الفتحة');
+      if(player.x>4380)setObjective('المهمة: اختبئ داخل القصب');
       else if(player.x>2380&&player.x<2640)setObjective('المهمة: اقفز فوق الحفرة');
       else if(player.x>650&&player.x<1250)setObjective('المهمة: اصعد الجذع واقفز فوق السياج');
+      else if(player.x>3680&&player.x<4120)setObjective('المهمة: ادخل قن الدجاج واطلع من الجهة الثانية');
       else if(player.x>=1250)setObjective('المهمة: اهرب واقفز فوق العقبات');
     }
+    if(player.x>3980&&player.x<4120&&!st.coopSaid){st.coopSaid=true;say(['إيليا: من داخل القن… بسرعة، للجهة الثانية!'],false);}
     if(st.hideDone&&player.x>5360&&!st.reveal)climbLookout();
   }
   // --- حركة القطيع ---
@@ -745,6 +759,7 @@ function updateStampede(dt,dir){
       say(['إيليا: لازم أركض أسرع وما أتوقف!'],false);
     }
   }
+  st.herdLane=lerp(st.herdLane||0,(st.hide>0||st.hideDone)?24:0,1-Math.pow(.01,dt));
   // تحطيم العقبات
   for(const o of st.obs){
     if(!o.smashed&&st.herdX+235>=o.x-o.w/2){
@@ -1278,14 +1293,19 @@ function drawStampede(){
   grd.addColorStop(0,'#e9bd7d');grd.addColorStop(1,'#b97f45');
   ctx.fillStyle=grd;ctx.fillRect(0,GROUND-4,W,H-GROUND+4);
   for(let x=-400;x<6400;x+=780)drawCell(art.land,480,300,0,0,x-camX,H+26,800,500,1);
+  // الطريق الترابي اللي يركض عليه القطيع
+  ctx.fillStyle='rgba(238,205,150,.85)';ctx.fillRect(0,GROUND+8,W,52);
+  ctx.fillStyle='rgba(180,130,75,.55)';ctx.fillRect(0,GROUND+8,W,4);ctx.fillRect(0,GROUND+56,W,4);
   // جذع النخلة والبالات والحفرة
   drawCell(art.land,480,300,2,0,1010-camX,GROUND+8,430,269);
   drawCell(art.land,480,300,3,0,1700-camX,GROUND+8,460,235);
   drawCell(art.land,480,300,1,0,2770-camX,GROUND+42,440,275);
   // التل والمكان المرتفع
   drawCell(art.land,480,300,2,1,5490-camX,GROUND+14,720,365);
-  // العقبات سليمة / محطمة
+  // العقبات سليمة / محطمة (قن الدجاج يُرسم بعد إيليا إذا كان داخله)
+  const insideCoop=player.x>3960&&player.x<4290&&!st.obs[3].smashed;
   for(const o of st.obs){
+    if(o.kind===3)continue;
     drawCell(art.obstacles,360,300,o.kind,o.smashed?1:0,o.x-camX,GROUND+10,o.w+70,o.h+35);
   }
   // ظهر الفتحة
@@ -1299,10 +1319,12 @@ function drawStampede(){
     else if(st.reveal>0){row=2;frame=clamp(2+Math.floor(st.reveal*1.4),2,5);}
     else if(!player.onGround){row=0;frame=player.vy<0?1:4;}
     else if(Math.abs(player.vx)<25){drawIlya(player.x-camX,player.y+3,player.face,1,Math.floor(time*2)%4,116);return;}
-    if(!drawCell(art.ilyarun,300,300,frame,row,player.x-camX,player.y+4,132,132))
+    if(!drawCell(art.ilyarun,300,300,frame,row,player.x-camX,player.y+4,hiding?112:132,hiding?112:132))
       drawIlya(player.x-camX,player.y+3,player.face,3,Math.floor(player.walk)%8,116);
   };
-  if(!hiding)drawPlayer();
+  if(insideCoop&&!hiding)drawPlayer();
+  {const o=st.obs[3];drawCell(art.obstacles,360,300,o.kind,o.smashed?1:0,o.x-camX,GROUND+10,o.w+70,o.h+35);}
+  if(!insideCoop&&!hiding)drawPlayer();
   // القطيع: صفوف بعمق مختلف، والغبار خلفه
   const members=[
     {dx:-560,dy:-64,row:1,w:250},{dx:-430,dy:-44,row:0,w:285},{dx:-320,dy:-70,row:2,w:205},
@@ -1316,12 +1338,12 @@ function drawStampede(){
     }
     members.forEach((m,i)=>{
       const fr=Math.floor(time*9+i*1.7)%6;
-      drawCell(art.stampede,360,240,fr,m.row,st.herdX+m.dx-camX,GROUND+m.dy+8,m.w,m.w*240/360);
+      drawCell(art.stampede,360,240,fr,m.row,st.herdX+m.dx-camX,GROUND+m.dy+8+(st.herdLane||0),m.w,m.w*240/360);
     });
   }
   if(hiding)drawPlayer();
   // وجه الفتحة فوق إيليا حتى يبين داخلها
-  drawCell(art.land,480,300,1,1,4750-camX,GROUND+12,580,363);
+  drawCell(art.land,480,300,1,1,4750-camX,GROUND+22,650,406);
   // غبار وحطام التحطيم
   for(const fx of st.fx){
     const fr=clamp(Math.floor(fx.t*6),0,5);
