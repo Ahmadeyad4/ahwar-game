@@ -102,7 +102,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ella:new Image(),npcs:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),npcs:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -122,7 +122,7 @@ let motherFaceVis=1,ellaFaceVis=-1;
 const secrets={map:false,buffalo:false,machine:false,notebook:false,shell:false};
 const keys={left:false,right:false,down:false,run:false};
 let dirHold=0,lastDir=0;
-const player={x:300,y:GROUND,vx:0,vy:0,face:1,faceVis:1,onGround:true,walk:0,running:false};
+const player={x:300,y:GROUND,vx:0,vy:0,face:1,faceVis:1,faceShown:1,turnT:1,onGround:true,walk:0,running:false};
 const boat={x:1620,vx:0};
 const ella={x:790,y:GROUND};
 const fishSpots=[{x:2180,caught:false},{x:3380,caught:false},{x:4620,caught:false}];
@@ -448,7 +448,9 @@ function approachFace(cur,target,dt,speed=7){
   return cur+clamp(target-cur,-speed*dt,speed*dt);
 }
 function updateFacing(dt){
-  player.faceVis=approachFace(player.faceVis,player.face,dt,6.5);
+  if(player.face!==player.faceShown){player.faceShown=player.face;player.turnT=0;}
+  player.turnT=Math.min(1,player.turnT+dt/.38);
+  player.faceVis=player.face;
   motherFaceVis=approachFace(motherFaceVis,player.x>=470?1:-1,dt,4.5);
   const ellaTarget=dist(player.x,ella.x)<420||activeSpeaker==='ella'?(player.x>=ella.x?1:-1):-1;
   ellaFaceVis=approachFace(ellaFaceVis,ellaTarget,dt,5);
@@ -762,6 +764,13 @@ function drawIlya(x,y,face,row,frame,height,angle=0){
   const cw=300,ch=300,base=286,destW=height*300/240,destH=destW;
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(turnScale(face),1);
   ctx.drawImage(art.ilya,frame*cw,row*ch,cw,ch,-destW/2,-destH+height*(ch-base)/cw,destW,destH);
+  ctx.restore();return true;
+}
+function drawIlyaTurn(x,y,row,frame,face,height){
+  if(!artReady(art.ilyaturn))return false;
+  const cw=300,ch=300,destW=height*300/240;
+  ctx.save();ctx.translate(x,y);ctx.scale(row===0?1:(face<0?-1:1),1);
+  ctx.drawImage(art.ilyaturn,frame*cw,row*ch,cw,ch,-destW/2,-destW+height*(ch-286)/240,destW,destW);
   ctx.restore();return true;
 }
 function drawElla(x,y,face,row,frame,height){
@@ -1100,7 +1109,15 @@ function draw(){
     else if(keys.down){row=5;frame=2;}
     else if(moving&&player.running){row=3;frame=Math.floor(player.walk*.62)%8;}
     else if(moving){row=2;frame=Math.floor(player.walk*.75)%8;}
-    drawIlya(player.x-camX,player.y+3,player.faceVis,row,frame,104,clamp(player.vx*.00008,-.035,.035));
+    let drew=false;
+    if(player.turnT<1&&player.onGround&&!actionAnim){
+      const seq=player.face<0?[0,1,2,3,4]:[4,3,2,1,0];
+      drew=drawIlyaTurn(player.x-camX,player.y+3,0,seq[Math.min(4,Math.floor(player.turnT*5))],player.face,104);
+    }else if(!moving&&player.onGround&&!actionAnim&&!keys.down){
+      const talking=dialogueActive();
+      drew=drawIlyaTurn(player.x-camX,player.y+3,talking?2:1,Math.floor(time*(talking?3:2))%4,player.face,104);
+    }
+    if(!drew)drawIlya(player.x-camX,player.y+3,player.faceVis,row,frame,104,clamp(player.vx*.00008,-.035,.035));
   }
   for(const p of particles){
     ctx.save();ctx.globalAlpha=clamp(p.life/p.max,0,1);ellipse(p.x-camX,p.y,p.size,p.size,p.color);ctx.restore();
