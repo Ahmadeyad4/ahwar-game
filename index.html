@@ -857,7 +857,7 @@ function drawHouseExterior(){
   drawDoorLeaf(doorLeft,doorBottom,doorW,doorH,exteriorDoorOpen);
 }
 function drawInteriorDoor(wx,open){
-  const doorW=104,doorH=210,left=wx-doorW/2-camX,bottom=GROUND+3;
+  const doorW=118,doorH=238,left=wx-doorW/2-camX,bottom=GROUND+3;
   if(left+doorW<-80||left>W+80)return;
   // ضوء دافئ خلف الضلفة يتسع مع الفتح
   const lg=ctx.createLinearGradient(0,bottom-doorH,0,bottom);
@@ -896,20 +896,20 @@ function drawProps(){
     ctx.restore();
     if(!chestOpen)glowMark(640,GROUND-96);
     ellipse(470-camX,GROUND+4,22,5,'rgba(0,0,0,.25)');
-    drawNpc(0,470-camX,GROUND+2,126,motherFaceVis,'mother');
+    drawNpc(0,470-camX,GROUND+2,158,motherFaceVis,'mother');
     ellipse(ella.x-camX,GROUND+4,20,5,'rgba(0,0,0,.25)');
     const waveSeq=[0,1,2,3,2,1];
     if(ellaTurnT<1){
       const seq=ellaFaceVis<0?[0,1,2,3,4]:[4,3,2,1,0];
-      if(!drawEllaTurn(ella.x-camX,ella.y+3,0,seq[Math.min(4,Math.floor(ellaTurnT*5))],ellaFaceVis,90))
+      if(!drawEllaTurn(ella.x-camX,ella.y+3,0,seq[Math.min(4,Math.floor(ellaTurnT*5))],ellaFaceVis,112))
         drawElla(ella.x-camX,ella.y+3,ellaFaceVis,0,0,90);
     }
     else if(activeSpeaker==='ella'&&dialogueActive()){
-      if(!drawEllaTurn(ella.x-camX,ella.y+3,2,Math.floor(time*3)%4,ellaFaceVis,90))
-        drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],90);
+      if(!drawEllaTurn(ella.x-camX,ella.y+3,2,Math.floor(time*3)%4,ellaFaceVis,112))
+        drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],112);
     }
-    else if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],90);
-    else drawElla(ella.x-camX,ella.y+3,ellaFaceVis,6,2,90);
+    else if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],112);
+    else drawElla(ella.x-camX,ella.y+3,ellaFaceVis,6,2,112);
     // باب قصب واضح عند مخرج البيت
     drawInteriorDoor(1120,houseDoorOpen);
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1120,GROUND-214);
@@ -1129,15 +1129,15 @@ function draw(){
     else if(keys.down){row=5;frame=2;}
     else if(moving&&player.running){row=3;frame=Math.floor(player.walk*.62)%8;}
     else if(moving){row=2;frame=Math.floor(player.walk*.75)%8;}
-    let drew=false;
+    const pH=phase===0?132:104;let drew=false;
     if(player.turnT<1&&player.onGround&&!actionAnim){
       const seq=player.face<0?[0,1,2,3,4]:[4,3,2,1,0];
-      drew=drawIlyaTurn(player.x-camX,player.y+3,0,seq[Math.min(4,Math.floor(player.turnT*5))],player.face,104);
+      drew=drawIlyaTurn(player.x-camX,player.y+3,0,seq[Math.min(4,Math.floor(player.turnT*5))],player.face,pH);
     }else if(!moving&&player.onGround&&!actionAnim&&!keys.down){
       const talking=dialogueActive();
-      drew=drawIlyaTurn(player.x-camX,player.y+3,talking?2:1,Math.floor(time*(talking?3:2))%4,player.face,104);
+      drew=drawIlyaTurn(player.x-camX,player.y+3,talking?2:1,Math.floor(time*(talking?3:2))%4,player.face,pH);
     }
-    if(!drew)drawIlya(player.x-camX,player.y+3,player.faceVis,row,frame,104,clamp(player.vx*.00008,-.035,.035));
+    if(!drew)drawIlya(player.x-camX,player.y+3,player.faceVis,row,frame,pH,clamp(player.vx*.00008,-.035,.035));
   }
   for(const p of particles){
     ctx.save();ctx.globalAlpha=clamp(p.life/p.max,0,1);ellipse(p.x-camX,p.y,p.size,p.size,p.color);ctx.restore();
