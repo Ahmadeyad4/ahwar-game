@@ -1458,13 +1458,13 @@ function draw(){
       if(sleeping.stage==='lie')fr=sleeping.t<.55?0:(sleeping.t<1.1?1:2);
       else if(sleeping.stage==='sleep')fr=Math.floor(sleeping.t/4)%2?3:2;
       else fr=sleeping.t<.8?4:5;
-      drew=drawCell(art.ilyasleep,300,300,fr,0,218-camX,GROUND-24,104,104);
+      drew=drawCell(art.ilyasleep,300,300,fr,0,196-camX,GROUND-16,104,104);
       if(sleeping.stage==='sleep'){
         ctx.save();ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='800 30px system-ui';
         const bob=Math.sin(time*2)*5;
-        ctx.fillText('Z',258-camX,GROUND-112+bob);
-        ctx.font='800 22px system-ui';ctx.fillText('z',280-camX,GROUND-130-bob);
-        ctx.font='800 16px system-ui';ctx.fillText('z',296-camX,GROUND-144-bob);
+        ctx.fillText('Z',238-camX,GROUND-104+bob);
+        ctx.font='800 22px system-ui';ctx.fillText('z',260-camX,GROUND-122-bob);
+        ctx.font='800 16px system-ui';ctx.fillText('z',276-camX,GROUND-136-bob);
         ctx.restore();
       }
     }
