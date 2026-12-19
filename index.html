@@ -9,12 +9,18 @@
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07151d;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#fff}
   #wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#12394a,#041018 72%)}
   #stage{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;background:#9fd8e8;box-shadow:0 0 60px #0009;container-type:size}
-  body:not(.playing) #objective,body:not(.playing) #secrets,body:not(.playing) #sound,body:not(.playing) .controls{display:none!important}
+  body:not(.playing) #objective,body:not(.playing) #secrets,body:not(.playing) #sound,body:not(.playing) #mapBtn,body:not(.playing) .controls{display:none!important}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .pill{position:absolute;z-index:5;background:rgba(5,35,43,.58);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(7px);border-radius:999px;padding:8px 15px;text-shadow:0 1px 3px #000}
   #objective{top:12px;right:50%;transform:translateX(50%);font-size:clamp(13px,2vw,19px);font-weight:750;white-space:nowrap;max-width:92%;padding:6px 14px}
   #secrets{display:none;top:14px;left:14px;font-size:clamp(13px,2vw,19px);font-weight:700;direction:ltr;unicode-bidi:isolate}
   #sound{top:14px;right:14px;width:44px;height:44px;padding:0;font-size:20px;cursor:pointer;color:#fff}
+  #mapBtn{top:66px;right:14px;width:44px;height:44px;padding:0;font-size:20px;cursor:pointer;color:#fff;display:none}
+  #mapUI{z-index:15;background:rgba(10,25,30,.55)}
+  #mapCard{background:linear-gradient(160deg,#f3dfae,#e4c887);color:#4a3517;border-radius:18px;padding:14px 18px;width:min(860px,94cqw);box-shadow:0 18px 50px #000a;border:3px solid #a97c3f}
+  #mapCard h2{color:#6b4a1c;margin:0 0 4px;font-size:clamp(18px,4.5cqh,28px)}
+  #mapCard svg{width:100%;height:auto;display:block}
+  #mapClose{margin-top:6px}
   #dialogue{position:absolute;z-index:6;right:50%;bottom:84px;transform:translateX(50%) translateY(12px);width:min(720px,88%);text-align:center;font-size:clamp(14px,2.1vw,20px);line-height:1.65;font-weight:650;text-shadow:0 2px 8px #000,0 0 22px #000;opacity:0;transition:.35s;pointer-events:none}
   #dialogue.show{opacity:1;transform:translateX(50%) translateY(0)}
   #prompt{display:none;position:absolute;z-index:6;right:50%;bottom:70px;transform:translateX(50%);background:rgba(255,248,220,.92);color:#17343a;border-radius:999px;padding:6px 14px;font-size:clamp(13px,2vw,18px);font-weight:800;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
@@ -60,6 +66,32 @@
     <div id="objective" class="pill">المهمة: كلّم أمك وفتّش البيت</div>
     <div id="secrets" class="pill">0 / 5</div>
     <button id="sound" class="pill" aria-label="الصوت">🔊</button>
+    <button id="mapBtn" class="pill" aria-label="الخارطة">🗺️</button>
+    <section id="mapUI" class="overlay hidden">
+      <div id="mapCard">
+        <h2>خارطة أبيك</h2>
+        <svg viewBox="0 0 800 300" role="img" aria-label="خارطة الأهوار">
+          <path d="M40 240 C160 170,230 260,340 190 S560 90,760 130" fill="none" stroke="#3e7d8c" stroke-width="26" stroke-linecap="round" opacity=".55"/>
+          <path d="M40 240 C160 170,230 260,340 190 S560 90,760 130" fill="none" stroke="#17343a" stroke-width="3" stroke-dasharray="10 9"/>
+          <g font-size="19" font-weight="800" fill="#4a3517" text-anchor="middle">
+            <circle cx="55" cy="235" r="11" fill="#b5542c"/><text x="55" y="275">بيت القصب</text>
+            <circle cx="205" cy="215" r="10" fill="#b5542c"/><text x="205" y="255">أماكن الصيد</text>
+            <circle cx="345" cy="188" r="10" fill="#b5542c"/><text x="345" y="228">الجاموس الأبيض</text>
+            <circle cx="490" cy="132" r="10" fill="#b5542c"/><text x="490" y="172">القرية العائمة</text>
+            <circle cx="625" cy="108" r="10" fill="#b5542c"/><text x="625" y="148">مخبأ الأب</text>
+            <circle cx="752" cy="128" r="10" fill="#7a4a21"/><text x="735" y="168">اليابسة</text>
+          </g>
+          <g fill="#ffd580" stroke="#8a5a12" stroke-width="2">
+            <circle id="sec-buffalo" cx="345" cy="160" r="8" opacity=".25"/>
+            <circle id="sec-machine" cx="490" cy="104" r="8" opacity=".25"/>
+            <circle id="sec-notebook" cx="625" cy="80" r="8" opacity=".25"/>
+            <circle id="sec-shell" cx="205" cy="187" r="8" opacity=".25"/>
+          </g>
+          <circle id="mapHere" cx="55" cy="235" r="17" fill="none" stroke="#c22f2f" stroke-width="4"/>
+        </svg>
+        <button class="start" id="mapClose">سكّر الخارطة</button>
+      </div>
+    </section>
     <div id="dialogue"></div>
     <div id="prompt"></div>
     <div id="lockUI">
@@ -105,6 +137,8 @@ const W=1280,H=720,WORLD=9800,WATER_Y=604,GROUND=590;
 const objectiveEl=document.getElementById('objective'),secretsEl=document.getElementById('secrets');
 const dialogueEl=document.getElementById('dialogue'),promptEl=document.getElementById('prompt');
 const titleEl=document.getElementById('title'),endingEl=document.getElementById('ending'),lockUI=document.getElementById('lockUI');
+const mapBtn=document.getElementById('mapBtn'),mapUI=document.getElementById('mapUI');
+let mapOpen=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b)=>Math.abs(a-b);
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
@@ -210,7 +244,7 @@ function groundAt(x){for(const g of grounds)if(x>=g.x1&&x<=g.x2)return GROUND;re
 
 function reset(fromSave){
   started=true;finished=false;fishCaught=0;inBoat=false;
-  talkedMother=false;chestOpen=false;hasMap=false;hasNecklace=false;lockPicks=[];
+  talkedMother=false;chestOpen=false;hasMap=false;hasNecklace=false;lockPicks=[];mapOpen=false;mapUI.classList.add('hidden');refreshMap();
   gate1Open=false;gate2Open=false;buffaloRevealed=false;stillTimer=0;shellTaken=false;
   bundleX=2750;bundleAside=0;logLift=0;logLiftTarget=0;bundleMission=false;logMission=false;
   villageTalked=new Set();machinePart=false;basketFills=0;doorOpen=0;notebookRead=false;
@@ -231,7 +265,7 @@ function reset(fromSave){
 }
 function restorePhase(s){
   Object.assign(secrets,s.secrets||{});updateSecrets();fishCaught=s.fishCaught||0;
-  talkedMother=true;chestOpen=true;hasMap=!!secrets.map;hasNecklace=true;
+  talkedMother=true;chestOpen=true;hasMap=!!secrets.map;hasNecklace=true;refreshMap();
   if(s.phase>=2){gate1Open=true;gate2Open=true;bundleX=3180;bundleAside=1;logLift=1;logLiftTarget=1;}
   if(s.phase>=4){villagers.forEach(v=>villageTalked.add(v.id));machinePart=!!secrets.machine;}
   phase=s.phase;
@@ -317,7 +351,7 @@ document.querySelectorAll('.sym').forEach(btn=>{
     const ok=lockPicks.join(',')==='reed,moon,fish';
     lockUI.classList.remove('show');
     if(ok){
-      chestOpen=true;hasMap=true;gainSecret('map');activeSpeaker='ella';
+      chestOpen=true;hasMap=true;gainSecret('map');refreshMap();activeSpeaker='ella';
       say([
         'انفتح الصندوق… خريطة قديمة بخط أبيك، عليها قنوات وعلامات تحت الماء.',
         'إيليا: هاي مو خريطة صيد… هاي علامات تحت الماء.',
@@ -332,6 +366,19 @@ document.querySelectorAll('.sym').forEach(btn=>{
     }
   });
 });
+function refreshMap(){
+  mapBtn.style.display=hasMap?'block':'none';
+  for(const k of ['buffalo','machine','notebook','shell']){
+    const el=document.getElementById('sec-'+k);
+    if(el)el.setAttribute('opacity',secrets[k]?'1':'.25');
+  }
+  const here=document.getElementById('mapHere');
+  const spots=[[55,235],[205,215],[345,188],[490,132],[625,108],[752,128]];
+  const idx=phase===0||phase===1?0:(phase===2?(buffaloRevealed?2:1):(phase===3?3:(phase===4||phase===5?4:5)));
+  if(here){here.setAttribute('cx',spots[idx][0]);here.setAttribute('cy',spots[idx][1]);}
+}
+mapBtn.addEventListener('click',()=>{if(!hasMap)return;refreshMap();mapOpen=true;mapUI.classList.remove('hidden');});
+document.getElementById('mapClose').addEventListener('click',()=>{mapOpen=false;mapUI.classList.add('hidden');});
 function leaveHouse(){
   if(cinematic||phase!==0)return;
   clearDialogue();player.face=1;
@@ -627,7 +674,7 @@ function update(dt){
     if(sleeping.stage==='lie'&&sleeping.t>1.6)sleeping={t:0,stage:'sleep'};
     else if(sleeping.stage==='wake'&&sleeping.t>1.6){sleeping=null;player.x=330;player.face=1;}
   }
-  const locked=!!cinematic||!!sleeping||(dialogueActive()&&dlgLock)||lockUI.classList.contains('show');
+  const locked=!!cinematic||!!sleeping||mapOpen||(dialogueActive()&&dlgLock)||lockUI.classList.contains('show');
   if(started&&phase===6&&locked&&!cinematic)updateStampede(dt,0);
   if(started&&!finished&&!locked){
     if(inBoat){
@@ -706,8 +753,8 @@ function stampedeGroundY(x,py){
   for(const b of BALE_STEPS){
     if(x>=b.x1&&x<=b.x2&&py!==undefined&&py<=b.y+26)gy=Math.min(gy,b.y);
   }
-  // التل المرتفع بعد الفتحة
-  gy-=158*smoothstep(5080,5430,x);
+  // التل المرتفع بعد الفتحة: يصعده من الدرج درجة درجة
+  if(x>5080)gy-=Math.min(160,32*Math.ceil((x-5080)/70));
   return gy;
 }
 function updateStampede(dt,dir){
@@ -1362,6 +1409,13 @@ function drawStampede(){
   drawCell(art.land,480,300,1,0,2770-camX,GROUND+42,440,275);
   // التل والمكان المرتفع
   drawCell(art.land,480,300,2,1,5490-camX,GROUND+14,720,365);
+  // درج خشبي على التل
+  for(let i=0;i<5;i++){
+    const sx=5115+i*70-camX,sy=GROUND-32*(i+1);
+    ctx.fillStyle='#7a5230';ctx.fillRect(sx-38,sy,76,13);
+    ctx.fillStyle='#96683c';ctx.fillRect(sx-38,sy,76,5);
+    ctx.fillStyle='#5d3d22';ctx.fillRect(sx-30,sy+13,9,26);ctx.fillRect(sx+21,sy+13,9,26);
+  }
   // العقبات سليمة / محطمة (قن الدجاج يُرسم بعد إيليا إذا كان داخله)
   const insideCoop=player.x>3960&&player.x<4290&&!st.obs[3].smashed;
   for(const o of st.obs){
