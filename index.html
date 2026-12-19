@@ -80,10 +80,10 @@
       <div class="card">
         <h1>عودة الماء</h1>
         <h2>المرحلة الأولى: صباح في الأهوار</h2>
-        <p>قبل الشروق، في بيت من القصب، يستيقظ إيليا على صيدٍ عادي… وسرٍّ تركه أبوه.</p>
+        
         <button class="start" id="startBtn">ابدأ اللعب</button>
         <button class="start ghost" id="continueBtn" style="display:none">أكمل من حيث وقفت</button>
-        <p class="controls-help" style="font-size:15px;opacity:.9">اقلب الهاتف بالعرض • الأسهم أو أزرار الشاشة للحركة • زر «فعل» للتفاعل والحوار</p>
+        
       </div>
     </section>
     <section id="ending" class="overlay hidden">
@@ -152,6 +152,9 @@ function clearDialogue(){
 }
 function say(lines,lock=true){
   if(typeof lines==='string')lines=[lines];
+  // فقط المحادثات: الشروحات والتلميحات والسرد ما تطلع بالشاشة
+  lines=lines.filter(t=>/^(إيليا|إيلا|الأم|العجوز|الصياد|أم سالم|الطفل|البائع|أبو حسن|حسن|سالم):/.test(t));
+  if(!lines.length)return;
   if(!lock){
     // التلميحات غير المقفلة لا تتراكم أبداً: تستبدل التلميح الحالي،
     // وتُهمل إذا كان حوار قصصي مقفل جارياً حتى لا تبقى جملة عالقة وسط الشاشة.
@@ -1064,7 +1067,7 @@ function drawFishingMeter(){
   const mx=x+w*fishing.meter;
   line(mx,y-9,mx,y+25,'#fff',5);ellipse(mx,y+8,8,8,'#e5484d');
   ctx.fillStyle='#fff';ctx.font='800 17px system-ui';ctx.textAlign='center';
-  ctx.fillText(`شدّ الخيط بالمنطقة الذهبية  ${fishing.progress} / 3`,W/2,y-12);
+  
   // line from player to fish
   const px=player.x-camX+30,py=player.y-70,fx=9320-camX,fy=WATER_Y-16+Math.sin(time*6)*7;
   if(artReady(art.fish)){const fr=Math.floor(time*6)%6;ctx.drawImage(art.fish,fr*300,240,300,240,fx-75,fy-60,150,120);}
