@@ -129,8 +129,8 @@ let cinematic=null,sceneFade=0,houseDoorOpen=0,exteriorDoorOpen=0,activeSpeaker=
 // مشهد هروب قطيع الجاموس (بداية المرحلة الثانية)
 let stampede=null;
 const STAMP_OBS=[
- {x:1250,kind:0,w:250,h:140,hit:98},{x:2180,kind:1,w:220,h:165,hit:118},
- {x:3420,kind:2,w:200,h:215,hit:125},{x:4120,kind:3,w:320,h:220,hit:132}
+ {x:1250,kind:0,w:250,h:140,hit:98},{x:2180,kind:1,w:220,h:150,hit:92},
+ {x:3420,kind:2,w:200,h:200,hit:100},{x:4120,kind:3,w:320,h:205,hit:105}
 ];
 function resetStampede(){
   stampede={t:0,wait:0,herdX:-700,started:false,hide:0,hideDone:false,reveal:0,ended:false,stumble:0,
@@ -474,7 +474,7 @@ function interact(){
   if(a&&!(dialogueActive()&&dlgLock)){clearDialogue();a.run();return;}
   if(dialogueActive()&&dlgLock){nextLine();return;}
 }
-function jump(){if(started&&!finished&&!cinematic&&!inBoat&&player.onGround&&!lockUI.classList.contains('show')){player.vy=phase===6?-705:-560;player.onGround=false;}}
+function jump(){if(started&&!finished&&!cinematic&&!inBoat&&player.onGround&&!lockUI.classList.contains('show')){player.vy=phase===6?-765:-560;player.onGround=false;}}
 function splash(x,y,n){
   for(let i=0;i<n;i++)particles.push({x:x+(rnd(time*100+i)-.5)*70,y,vx:(rnd(i+time)-.5)*130,vy:-60-rnd(i*3+time)*150,life:.65+rnd(i)*.45,max:1.1,color:'#dff7ff',size:2+rnd(i*7)*3,grav:420});
   ripples.push({x,y,r:8,life:1.4});
@@ -695,15 +695,15 @@ function updateStampede(dt,dir){
     player.vx=0;
   }else{
     // --- ركض اللاعب ---
-    const speed=st.stumble>0?150:(dir>0?368:235);
+    const speed=st.stumble>0?305:(dir>0?368:235);
     player.vx=lerp(player.vx,dir*speed,1-Math.pow(.0005,dt));
     if(dir){player.face=dir;player.walk+=dt*Math.abs(player.vx)*.06;}
     player.x=clamp(player.x+player.vx*dt,120,5620);
     // اصطدام العقبات: لازم يقفز فوقها
     for(const o of st.obs){
       if(o.smashed)continue;
-      if(Math.abs(player.x-o.x)<o.w/2-18&&player.y>GROUND-o.hit){
-        player.x=o.x-(o.w/2-18);player.vx=Math.min(player.vx,0);
+      if(Math.abs(player.x-o.x)<o.w/2-44&&player.y>GROUND-o.hit&&player.vy>=-40){
+        player.x=o.x-(o.w/2-44);player.vx=Math.min(player.vx,0);
         if(st.stumble<=0){st.stumble=.55;shake=Math.max(shake,3);say(['إيليا: لازم أقفز فوقها!'],false);}
       }
     }
@@ -1482,7 +1482,7 @@ document.getElementById('sound').addEventListener('click',e=>{
 window.__ahwar={
   get phase(){return phase;},get finished(){return finished;},
   get secrets(){return {...secrets};},get player(){return player;},get boat(){return boat;},
-  get fishing(){return fishing;},get inBoat(){return inBoat;},get stampede(){return stampede;},startStampede:()=>startStampedeScene(false),
+  get fishing(){return fishing;},get inBoat(){return inBoat;},get stampede(){return stampede;},startStampede:()=>startStampedeScene(false),jump,get keys(){return keys;},
   start:()=>startGame(null),interact,update,
   teleport:x=>{player.x=x;if(inBoat)boat.x=x;camX=clamp(x-W*.42,0,WORLD-W);},
   skipDialogue:clearDialogue,get dialogue(){return dlgCurrent;},get dlgQueueLength(){return dlgQueue.length;},
