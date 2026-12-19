@@ -673,8 +673,8 @@ function drawBackground(){
 function drawBird(x,y,s,flap,color,alpha){
   if(artReady(art.birds)){
     const row=color==='#334b57'?1:0;
-    const frame=((Math.floor(time*7+flap*2)%6)+6)%6;
-    const w=150*s,h=120*s;
+    const frame=((Math.floor(time*5.2+x*.045)%6)+6)%6;
+    const w=128*s,h=102*s;
     ctx.save();ctx.globalAlpha=alpha;
     ctx.drawImage(art.birds,frame*300,row*240,300,240,x-w/2,y-h/2,w,h);
     ctx.restore();return;
@@ -692,9 +692,9 @@ function drawAnimatedBirds(){
   ];
   for(const flock of flocks){
     const travel=W+760,base=((time*flock.speed+flock.offset-camX*.06)%travel+travel)%travel-380;
-    for(let i=0;i<7;i++){
+    for(let i=0;i<5;i++){
       const row=Math.floor(i/2),side=i%2?1:-1;
-      const x=base-row*58*flock.scale,y=flock.y+side*row*17*flock.scale+Math.sin(time*1.7+i*1.3)*5-(finished?60:0);
+      const x=base-row*118*flock.scale,y=flock.y+side*row*30*flock.scale+Math.sin(time*1.7+i*1.3)*5-(finished?60:0);
       if(x<-90||x>W+90)continue;
       drawBird(x,y,flock.scale,Math.sin(time*7.5*panic+i*1.15)*13*flock.scale,flock.color,flock.alpha);
     }
@@ -710,9 +710,9 @@ function drawAnimatedBirds(){
   const spots=phase===5&&!bigFishCaught?[{x:9320}]:fishSpots.filter(s=>!s.caught);
   for(const s of spots){
     const cx=s.x-camX;if(cx<-220||cx>W+220)continue;
-    for(let i=0;i<4;i++){
-      const a=time*.9+i*(Math.PI/2),bx=cx+Math.cos(a)*105,by=300+Math.sin(a)*34;
-      drawBird(bx,by,.42,Math.sin(time*8+i*2)*7,'#fff7e6',.85);
+    for(let i=0;i<3;i++){
+      const a=time*.7+i*(Math.PI*2/3),bx=cx+Math.cos(a)*120,by=300+Math.sin(a)*36;
+      drawBird(bx,by,.36,Math.sin(time*8+i*2)*7,'#fff7e6',.85);
     }
   }
 }
@@ -828,7 +828,7 @@ function drawDoorLeaf(left,bottom,width,height,open){
 }
 function drawHouseExterior(){
   const doorCenter=1218,hw=620,hh=hw*776/1200;
-  const left=doorCenter-hw*.718-camX,bottom=GROUND+34,top=bottom-hh;
+  const left=doorCenter-hw*.660-camX,bottom=GROUND+34,top=bottom-hh;
   if(left+hw<-80||left>W+80)return;
   ellipse(doorCenter-camX,GROUND+22,300,18,'rgba(20,45,45,.24)');
   if(artReady(art.housefront)){
@@ -836,7 +836,7 @@ function drawHouseExterior(){
     ctx.drawImage(art.housefront,left,top,hw,hh);ctx.restore();
   }
   // إيلا تلوّح من العتبة أثناء الخروج ثم تختفي خلف الباب المنغلق
-  const doorW=122,doorH=230,doorLeft=doorCenter-doorW/2-camX,doorBottom=GROUND+4;
+  const doorW=112,doorH=218,doorLeft=doorCenter-doorW/2-camX,doorBottom=GROUND+4;
   if(cinematic&&cinematic.type==='door'&&cinematic.switched&&exteriorDoorOpen>.18){
     ctx.save();ctx.globalAlpha=Math.min(1,exteriorDoorOpen*1.8);
     const waveSeq=[0,1,2,3,2,1];
