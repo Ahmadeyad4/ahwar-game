@@ -109,7 +109,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image(),bed:new Image(),ilyasleep:new Image(),houseempty:new Image(),housefurniture:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image(),bed:new Image(),ilyasleep:new Image(),houseempty:new Image(),housefurniture:new Image(),frontdoor:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -1067,12 +1067,12 @@ function drawHouseExterior(){
   drawDoorLeaf(doorCenter-56-camX,GROUND+4,112,218,exteriorDoorOpen);
 }
 function drawInteriorDoor(wx,open){
-  const x=1170,bottom=602,w=150,h=380;
+  const x=1138,bottom=588,w=208,h=405;
   if(x+w<-80||x-w>W+80)return;
-  if(artReady(art.interiordoor)){
+  if(artReady(art.frontdoor)){
     const pos=clamp(open,0,1)*4,frame=Math.min(3,Math.floor(pos)),frac=pos-frame;
-    ctx.drawImage(art.interiordoor,frame*300,0,300,480,x-w/2,bottom-h,w,h);
-    if(frac>0){ctx.save();ctx.globalAlpha=frac;ctx.drawImage(art.interiordoor,(frame+1)*300,0,300,480,x-w/2,bottom-h,w,h);ctx.restore();}
+    ctx.drawImage(art.frontdoor,frame*300,0,300,480,x-w/2,bottom-h,w,h);
+    if(frac>0){ctx.save();ctx.globalAlpha=frac;ctx.drawImage(art.frontdoor,(frame+1)*300,0,300,480,x-w/2,bottom-h,w,h);ctx.restore();}
     return;
   }
   drawDoorLeaf(x-w/2,bottom,w,h,open);
@@ -1098,12 +1098,12 @@ function drawProps(){
     F(6,640,GROUND+38,380,190);          // الحصيرة
     F(2,335,365,230,190);                // شبكة الصيد
     F(3,462,345,115,170);                // الحبل
-    F(11,1015,335,165,190);              // السمك المعلّق
+    F(11,950,335,150,175);              // السمك المعلّق
     F(7,762,452,190,150);                // الرف
     F(0,392,GROUND+12,165,140);          // الموقد
     F(1,392,GROUND-92,78,78);            // القوري فوق الموقد
-    F(4,908,GROUND+12,118,150);          // الجرة
-    F(5,992,GROUND+12,102,92);           // السلة
+    F(4,868,GROUND+12,110,140);          // الجرة
+    F(5,945,GROUND+12,95,86);           // السلة
     F(8,548,GROUND+12,58,105);           // الفانوس
     F(9,862,GROUND+12,100,82);           // الكرسي
     F(10,118,GROUND+20,180,80);          // حزمة القصب
