@@ -102,7 +102,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),npcs:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -118,7 +118,7 @@ let gate1Open=false,gate2Open=false,buffaloRevealed=false,stillTimer=0,shellTake
 let villageTalked=new Set(),machinePart=false,basketFills=0,doorOpen=0,notebookRead=false;
 let fishing=null,bigFishCaught=false,endingTimer=-1,pushTimer=0,stepTimer=0,actionAnim=null;
 let cinematic=null,sceneFade=0,houseDoorOpen=0,exteriorDoorOpen=0,activeSpeaker=null;
-let motherFaceVis=1,ellaFaceVis=-1;
+let motherFaceVis=1,ellaFaceVis=-1,ellaFaceShown=-1,ellaTurnT=1;
 const secrets={map:false,buffalo:false,machine:false,notebook:false,shell:false};
 const keys={left:false,right:false,down:false,run:false};
 let dirHold=0,lastDir=0;
@@ -453,7 +453,9 @@ function updateFacing(dt){
   player.faceVis=player.face;
   motherFaceVis=approachFace(motherFaceVis,player.x>=470?1:-1,dt,4.5);
   const ellaTarget=dist(player.x,ella.x)<420||activeSpeaker==='ella'?(player.x>=ella.x?1:-1):-1;
-  ellaFaceVis=approachFace(ellaFaceVis,ellaTarget,dt,5);
+  ellaFaceVis=ellaTarget;
+  if(ellaTarget!==ellaFaceShown){ellaFaceShown=ellaTarget;ellaTurnT=0;}
+  ellaTurnT=Math.min(1,ellaTurnT+dt/.42);
   for(const v of villagers){
     const near=dist(player.x,v.x)<430||activeSpeaker===v.id;
     const target=near?(player.x>=v.x?1:-1):(v.id==='old'?-1:1);
@@ -782,6 +784,13 @@ function drawElla(x,y,face,row,frame,height){
   ctx.drawImage(art.ella,frame*cw,row*ch,cw,ch,-destW/2,-destW+height*(ch-base)/225,destW,destW);
   ctx.restore();return true;
 }
+function drawEllaTurn(x,y,row,frame,face,height){
+  if(!artReady(art.ellaturn))return false;
+  const cw=300,ch=300,destW=height*300/225;
+  ctx.save();ctx.translate(x,y);ctx.scale(row===0?1:(face<0?-1:1),1);
+  ctx.drawImage(art.ellaturn,frame*cw,row*ch,cw,ch,-destW/2,-destW+height*(ch-286)/225,destW,destW);
+  ctx.restore();return true;
+}
 function drawNpc(idx,x,y,height,face=1,id=''){
   if(!artReady(art.npcs))return false;
   // قياس npcs.webp: الرسم الفعلي 402px من خلية 420 والقدم عند 411،
@@ -888,7 +897,16 @@ function drawProps(){
     drawNpc(0,470-camX,GROUND+2,126,motherFaceVis,'mother');
     ellipse(ella.x-camX,GROUND+4,20,5,'rgba(0,0,0,.25)');
     const waveSeq=[0,1,2,3,2,1];
-    if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],90);
+    if(ellaTurnT<1){
+      const seq=ellaFaceVis<0?[0,1,2,3,4]:[4,3,2,1,0];
+      if(!drawEllaTurn(ella.x-camX,ella.y+3,0,seq[Math.min(4,Math.floor(ellaTurnT*5))],ellaFaceVis,90))
+        drawElla(ella.x-camX,ella.y+3,ellaFaceVis,0,0,90);
+    }
+    else if(activeSpeaker==='ella'&&dialogueActive()){
+      if(!drawEllaTurn(ella.x-camX,ella.y+3,2,Math.floor(time*3)%4,ellaFaceVis,90))
+        drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],90);
+    }
+    else if(!hasNecklace)drawElla(ella.x-camX,ella.y+3,ellaFaceVis,1,waveSeq[Math.floor(time*3)%waveSeq.length],90);
     else drawElla(ella.x-camX,ella.y+3,ellaFaceVis,6,2,90);
     // باب قصب واضح عند مخرج البيت
     drawInteriorDoor(1120,houseDoorOpen);
