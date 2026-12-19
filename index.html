@@ -88,8 +88,8 @@
     </section>
     <section id="ending" class="overlay hidden">
       <div class="card">
-        <h2>انتهت المرحلة الأولى: صباح في الأهوار</h2>
-        <h1 style="font-size:clamp(34px,6vw,64px)">إيلا…</h1>
+        <h2 id="endingTitle">انتهت المرحلة الأولى: صباح في الأهوار</h2>
+        <h1 id="endingHead" style="font-size:clamp(34px,6vw,64px)">إيلا…</h1>
         <p id="endingText"></p>
         <button class="start" id="againBtn">العب من جديد</button>
       </div>
@@ -109,7 +109,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
-const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image()};
+const art={house:new Image(),housefront:new Image(),housedoor:new Image(),village:new Image(),marsh:new Image(),floating:new Image(),foreground:new Image(),foreground2:new Image(),ilya:new Image(),ilyaturn:new Image(),ella:new Image(),ellaturn:new Image(),npcs:new Image(),npcturn:new Image(),boat:new Image(),buffalo:new Image(),props:new Image(),houseprops:new Image(),birds:new Image(),fish:new Image(),env:new Image(),housedooranim:new Image(),interiordoor:new Image(),stampede:new Image(),ilyarun:new Image(),obstacles:new Image(),land:new Image(),dryland:new Image(),military:new Image(),dust:new Image()};
 // إذا صورة جديدة ما وصلت بعد لذاكرة التطبيق، حمّلها من المستودع مباشرة بدل خلفية فارغة
 for(const [name,img] of Object.entries(art)){
   img.onerror=()=>{if(!img.dataset.remote){img.dataset.remote='1';img.src='https://raw.githubusercontent.com/Ahmadeyad4/ahwar-game/main/'+name+'.webp';}};
@@ -126,6 +126,16 @@ let bundleX=2750,bundleAside=0,logLift=0,logLiftTarget=0,bundleMission=false,log
 let villageTalked=new Set(),machinePart=false,basketFills=0,doorOpen=0,notebookRead=false;
 let fishing=null,bigFishCaught=false,endingTimer=-1,pushTimer=0,stepTimer=0,actionAnim=null;
 let cinematic=null,sceneFade=0,houseDoorOpen=0,exteriorDoorOpen=0,activeSpeaker=null;
+// مشهد هروب قطيع الجاموس (بداية المرحلة الثانية)
+let stampede=null;
+const STAMP_OBS=[
+ {x:1250,kind:0,w:250,h:155,hit:112},{x:2180,kind:1,w:220,h:165,hit:118},
+ {x:3420,kind:2,w:200,h:215,hit:125},{x:4120,kind:3,w:320,h:220,hit:132}
+];
+function resetStampede(){
+  stampede={t:0,wait:0,herdX:-700,started:false,hide:0,hideDone:false,reveal:0,ended:false,stumble:0,
+    obs:STAMP_OBS.map(o=>({...o,smashed:false})),fx:[]};
+}
 let motherFaceVis=1,motherFaceShown=1,motherTurnT=1,ellaFaceVis=-1,ellaFaceShown=-1,ellaTurnT=1;
 const secrets={map:false,buffalo:false,machine:false,notebook:false,shell:false};
 const keys={left:false,right:false,down:false,run:false};
@@ -203,7 +213,8 @@ function reset(fromSave){
   bundleX=2750;bundleAside=0;logLift=0;logLiftTarget=0;bundleMission=false;logMission=false;
   villageTalked=new Set();machinePart=false;basketFills=0;doorOpen=0;notebookRead=false;
   fishing=null;bigFishCaught=false;endingTimer=-1;actionAnim=null;dlgQueue=[];dlgTimer=0;
-  cinematic=null;sceneFade=0;houseDoorOpen=0;exteriorDoorOpen=0;motherFaceVis=1;ellaFaceVis=-1;shownHints.clear();clearDialogue();
+  cinematic=null;sceneFade=0;houseDoorOpen=0;exteriorDoorOpen=0;motherFaceVis=1;ellaFaceVis=-1;shownHints.clear();clearDialogue();resetStampede();
+  document.getElementById('endingTitle').textContent='انتهت المرحلة الأولى: صباح في الأهوار';document.getElementById('endingHead').textContent='إيلا…';
   villagers.forEach(v=>v.faceVis=1);
   Object.keys(secrets).forEach(k=>secrets[k]=false);
   fishSpots.forEach(s=>s.caught=false);particles.length=0;ripples.length=0;
@@ -227,6 +238,7 @@ function restorePhase(s){
   if(phase===3){boat.x=4980;player.x=5120;setObjective('المهمة: اسأل الجيران (0 / 5)');}
   if(phase===4){boat.x=7580;player.x=7720;setObjective('المهمة: افتح باب المخبأ');}
   if(phase===5){inBoat=true;boat.x=8950;player.x=8950;notebookRead=true;setObjective('المهمة: اصطد السمكة الكبيرة');}
+  if(phase===6){startStampedeScene(false);}
   camX=clamp(player.x-W*.42,0,WORLD-W);
   say('أكملت من حيث وقفت. القلادة تعرف الطريق.',false);
 }
@@ -235,6 +247,11 @@ function restorePhase(s){
 function currentAction(){
   if(!started||finished||cinematic)return null;
   if(fishing)return{label:'شُدّ الخيط!',run:pullLine};
+  if(phase===6&&stampede){
+    if(!stampede.hide&&!stampede.hideDone&&dist(player.x,4750)<170)return{label:'اختبئ في الفتحة',run:hideFromHerd};
+    if(stampede.hideDone&&!stampede.reveal&&player.x>5120)return{label:'اصعد المكان المرتفع',run:climbLookout};
+    return null;
+  }
   if(phase===0){
     if(!talkedMother&&dist(player.x,470)<105)return{label:'تحدّث مع أمك',run:talkMother};
     if(dist(player.x,790)<100&&!hasNecklace)return{label:'تحدّث مع إيلا',run:talkEllaEarly};
@@ -430,17 +447,25 @@ function pullLine(){
   }
 }
 function finishStage(){
-  if(finished)return;
-  finished=true;phase=6;endingTimer=4.2;shake=6;save();
-  setObjective('اكتملت المرحلة الأولى');
-  splash(boat.x+120,WATER_Y,44);burst(boat.x+120,WATER_Y-60,'#ffd580',26);
-  say([
-    'السمكة الكبيرة! حصة إيلا صارت حقيقة…',
-    'وفجأة: الطيور تطير دفعة واحدة، والقصب يهتز، ودخان بعيد يرتفع فوق القرية.',
-    'صوت محركات يقترب. إيليا: إيلا…!'
-  ]);
-  document.getElementById('endingText').textContent=
-    `أمسك إيليا بالسمكة الكبيرة، لكن الدخان ارتفع فوق بيت القصب وصوت المحركات اقترب. الأسرار المكتشفة: ${secretCount()} من 5. المرحلة الثانية: العودة إلى البيت.`;
+  if(finished||phase===6)return;
+  shake=6;splash(boat.x+120,WATER_Y,44);burst(boat.x+120,WATER_Y-60,'#ffd580',26);
+  say(['إيليا: السمكة الكبيرة! إيلا، جايج…','إيليا: الدخان… من جهة البيت! لازم أرجع بسرعة.']);
+  sceneTransition(()=>startStampedeScene(true));
+}
+function startStampedeScene(intro){
+  phase=6;inBoat=false;finished=false;fishing=null;resetStampede();
+  player.x=430;player.y=GROUND;player.vx=0;player.vy=0;player.face=1;player.onGround=true;camX=0;
+  setObjective('المهمة: اهرب من القطيع');save();
+  if(intro)say(['إيليا: الأرض ترتجف… شنو هذا الصوت؟','إيليا: الجاموس! القطيع كله يركض عليّ!']);
+}
+function hideFromHerd(){
+  if(!stampede||stampede.hide||stampede.hideDone)return;
+  stampede.hide=.001;player.vx=0;setObjective('المهمة: ابقَ مختبئاً');
+  say(['إيليا: هاي الفتحة… بسرعة، ادخل!']);
+}
+function climbLookout(){
+  if(!stampede||stampede.reveal)return;
+  stampede.reveal=.001;setObjective('المهمة: انظر من المكان المرتفع');
 }
 function interact(){
   if(cinematic)return;
@@ -449,7 +474,7 @@ function interact(){
   if(a&&!(dialogueActive()&&dlgLock)){clearDialogue();a.run();return;}
   if(dialogueActive()&&dlgLock){nextLine();return;}
 }
-function jump(){if(started&&!finished&&!cinematic&&!inBoat&&player.onGround&&!lockUI.classList.contains('show')){player.vy=-560;player.onGround=false;}}
+function jump(){if(started&&!finished&&!cinematic&&!inBoat&&player.onGround&&!lockUI.classList.contains('show')){player.vy=phase===6?-705:-560;player.onGround=false;}}
 function splash(x,y,n){
   for(let i=0;i<n;i++)particles.push({x:x+(rnd(time*100+i)-.5)*70,y,vx:(rnd(i+time)-.5)*130,vy:-60-rnd(i*3+time)*150,life:.65+rnd(i)*.45,max:1.1,color:'#dff7ff',size:2+rnd(i*7)*3,grav:420});
   ripples.push({x,y,r:8,life:1.4});
@@ -557,6 +582,7 @@ function update(dt){
   updateFacing(dt);updateCinematic(dt);
   const dir=(keys.right?1:0)-(keys.left?1:0);
   const locked=!!cinematic||(dialogueActive()&&dlgLock)||lockUI.classList.contains('show');
+  if(started&&phase===6&&locked&&!cinematic)updateStampede(dt,0);
   if(started&&!finished&&!locked){
     if(inBoat){
       boat.vx=lerp(boat.vx,fishing?0:dir*265,1-Math.pow(.0015,dt));
@@ -584,6 +610,8 @@ function update(dt){
         if(bundleX>=3180)openBundleChannel();
       }
       if(phase===2&&gate1Open&&!gate2Open&&boat.x>3780&&!logMission){logMission=true;setObjective('المهمة: ارفع طرف الجذع بالمردي (0 / 3)');}
+    }else if(phase===6){
+      updateStampede(dt,dir);
     }else{
       if(dir&&dir===lastDir)dirHold+=dt;else{dirHold=0;lastDir=dir;}
       player.running=!!dir&&(keys.run||dirHold>.55);
@@ -612,13 +640,106 @@ function update(dt){
       }
     }
   }
-  const targetX=phase===0?0:clamp((inBoat?boat.x:player.x)-W*.42,0,WORLD-W);
+  const targetX=phase===0?0:(phase>=6?clamp(player.x-W*.42,0,4720):clamp((inBoat?boat.x:player.x)-W*.42,0,WORLD-W));
   camX=lerp(camX,targetX,1-Math.pow(.002,dt));
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.vy+=(p.grav||0)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)particles.splice(i,1);}
   for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];r.life-=dt;r.r+=42*dt;if(r.life<=0)ripples.splice(i,1);}
   const a=(cinematic||(dialogueActive()&&dlgLock)||lockUI.classList.contains('show'))?null:currentAction();
   if(a){promptEl.textContent='✦ فعل: '+a.label;promptEl.classList.add('show');}
   else promptEl.classList.remove('show');
+}
+
+function stampedeGroundY(x){
+  let gy=GROUND;
+  // الصعود فوق بالات القصب ثم النزول
+  gy-=205*smoothstep(1460,1700,x)*(1-smoothstep(1780,1980,x));
+  // التل المرتفع بعد الفتحة
+  gy-=158*smoothstep(5080,5430,x);
+  return gy;
+}
+function updateStampede(dt,dir){
+  if(!stampede)resetStampede();
+  const st=stampede;
+  st.stumble=Math.max(0,st.stumble-dt);
+  // القطيع يبدأ بعد انتهاء كلام البداية
+  if(!st.started){
+    if(!dialogueActive()){st.wait+=dt;if(st.wait>.7){st.started=true;shake=Math.max(shake,5);}}
+  }
+  // --- الاختباء: إيليا يدخل الفتحة والقطيع يمر ---
+  if(st.hide>0&&!st.hideDone){
+    st.hide+=dt;
+    player.x=lerp(player.x,4750,1-Math.pow(.01,dt));player.y=GROUND;player.vx=0;player.face=1;
+    if(st.started)st.herdX+=dt*395;
+    shake=Math.max(shake,3.2);
+    if(st.hide>5.6){
+      st.hideDone=true;st.hide=0;player.x=4940;player.y=GROUND;
+      setObjective('المهمة: اصعد المكان المرتفع');
+      say(['إيليا: راحوا… شنو اللي خوّفهم هيج؟']);
+    }
+  }else if(st.reveal>0){
+    st.reveal+=dt;
+    player.x=lerp(player.x,5510,1-Math.pow(.02,dt));
+    player.y=stampedeGroundY(player.x);player.vx=0;player.face=1;
+    if(st.reveal>1.1&&!st.ended&&!dialogueActive()){
+      st.ended=true;phase=7;finished=true;save();
+      setObjective('اكتمل مشهد الهروب');
+      document.getElementById('endingTitle').textContent='المرحلة الثانية: العودة إلى البيت';
+      document.getElementById('endingHead').textContent='العسكر…';
+      document.getElementById('endingText').textContent='من فوق التل رأى إيليا الدبابات والشاحنات والجنود يقتربون من الأهوار. لهذا هرب الجاموس. والآن عليه أن يصل إلى البيت قبلهم… الأسرار المكتشفة: '+secretCount()+' من 5.';
+      endingTimer=2.6;
+    }
+    if(st.reveal>.9&&!st.revealSaid){st.revealSaid=true;say(['إيليا: عسكر… ودبابات. لهذا هرب الجاموس!','إيليا: إيلا… لازم أوصل البيت قبلهم.']);}
+  }else{
+    // --- ركض اللاعب ---
+    const speed=st.stumble>0?150:(dir>0?368:235);
+    player.vx=lerp(player.vx,dir*speed,1-Math.pow(.0005,dt));
+    if(dir){player.face=dir;player.walk+=dt*Math.abs(player.vx)*.06;}
+    player.x=clamp(player.x+player.vx*dt,120,5620);
+    // اصطدام العقبات: لازم يقفز فوقها
+    for(const o of st.obs){
+      if(o.smashed)continue;
+      if(Math.abs(player.x-o.x)<o.w/2-18&&player.y>GROUND-o.hit){
+        player.x=o.x-(o.w/2-18);player.vx=Math.min(player.vx,0);
+        if(st.stumble<=0){st.stumble=.55;shake=Math.max(shake,3);say(['إيليا: لازم أقفز فوقها!'],false);}
+      }
+    }
+    player.vy+=1450*dt;player.y+=player.vy*dt;
+    const gy=stampedeGroundY(player.x);
+    if(player.y>=gy){player.y=gy;player.vy=0;player.onGround=true;}else player.onGround=false;
+    // الحفرة
+    if(player.x>2640&&player.x<2900&&player.onGround){
+      shake=6;st.herdX=Math.min(st.herdX+230,player.x-330);
+      player.x=2530;player.y=GROUND;player.vx=0;st.stumble=.8;
+      say(['إيليا: وكعت بالحفرة… اطلع بسرعة!'],false);
+    }
+    // تلميح المهمة حسب المكان
+    if(!st.hideDone){
+      if(player.x>4380)setObjective('المهمة: اختبئ في الفتحة');
+      else if(player.x>2380&&player.x<2640)setObjective('المهمة: اقفز فوق الحفرة');
+      else if(player.x>900)setObjective('المهمة: اهرب واقفز فوق العقبات');
+    }
+    if(st.hideDone&&player.x>5360&&!st.reveal)climbLookout();
+  }
+  // --- حركة القطيع ---
+  if(st.started&&!(st.hide>0&&!st.hideDone)){
+    const gap=player.x-st.herdX;
+    let hs=330;
+    if(st.hideDone)hs=430;                       // يبتعد بعد الفتحة
+    else if(gap>760)hs=392;                     // يلحق إذا ابتعد اللاعب
+    else if(gap<300)hs=252;                     // لا يدهس اللاعب
+    st.herdX+=hs*dt;
+    if(!st.hideDone&&st.herdX>player.x-185)st.herdX=player.x-185;
+    if(st.started&&gap<900)shake=Math.max(shake,1.6);
+  }
+  // تحطيم العقبات
+  for(const o of st.obs){
+    if(!o.smashed&&st.herdX+235>=o.x-o.w/2){
+      o.smashed=true;shake=Math.max(shake,7);
+      st.fx.push({x:o.x,t:0,kind:o.kind});
+      burst(o.x,GROUND-60,'#e8cf9a',22);
+    }
+  }
+  for(let i=st.fx.length-1;i>=0;i--){st.fx[i].t+=dt;if(st.fx[i].t>1.15)st.fx.splice(i,1);}
 }
 
 // ---------- painting ----------
@@ -1118,8 +1239,91 @@ function drawForeground(){
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.24)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
 }
+function drawCell(img,cw,ch,col,row,x,bottom,w,h,alpha=1){
+  if(!artReady(img))return false;
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.drawImage(img,col*cw,row*ch,cw,ch,x-w/2,bottom-h,w,h);ctx.restore();return true;
+}
+function drawStampede(){
+  const st=stampede||(resetStampede(),stampede);
+  // الخلفية: يابسة ودخان بعيد
+  if(artReady(art.dryland))ctx.drawImage(art.dryland,-camX*.16,0,2050,720);
+  else{ctx.fillStyle='#f2c879';ctx.fillRect(0,0,W,H);}
+  // العسكر من بعيد عند الكشف
+  if(st.reveal>0&&artReady(art.military)){
+    const mx=5980-st.reveal*26;
+    drawCell(art.military,420,240,Math.floor(time*5)%4,0,mx-camX,468,330,189,.96);
+    drawCell(art.military,420,240,Math.floor(time*5+1)%4,1,mx+360-camX,470,320,183,.96);
+    for(let i=0;i<4;i++)drawCell(art.military,420,240,Math.floor(time*6+i)%6,2,mx+640+i*86-camX,472,62,35,.96);
+  }
+  // قصب خلفي
+  for(let x=260;x<6100;x+=620)drawCell(art.land,480,300,3,1,x-camX,GROUND+16,520,325,.9);
+  // الأرض المتشققة
+  const grd=ctx.createLinearGradient(0,GROUND-6,0,H);
+  grd.addColorStop(0,'#e9bd7d');grd.addColorStop(1,'#b97f45');
+  ctx.fillStyle=grd;ctx.fillRect(0,GROUND-4,W,H-GROUND+4);
+  for(let x=-400;x<6400;x+=780)drawCell(art.land,480,300,0,0,x-camX,H+26,800,500,1);
+  // جذع النخلة والبالات والحفرة
+  drawCell(art.land,480,300,2,0,1010-camX,GROUND+8,430,269);
+  drawCell(art.land,480,300,3,0,1700-camX,GROUND+8,460,235);
+  drawCell(art.land,480,300,1,0,2770-camX,GROUND+42,440,275);
+  // التل والمكان المرتفع
+  drawCell(art.land,480,300,2,1,5490-camX,GROUND+14,720,365);
+  // العقبات سليمة / محطمة
+  for(const o of st.obs){
+    drawCell(art.obstacles,360,300,o.kind,o.smashed?1:0,o.x-camX,GROUND+10,o.w+70,o.h+35);
+  }
+  // ظهر الفتحة
+  drawCell(art.land,480,300,0,1,4750-camX,GROUND+10,580,363);
+  const hiding=st.hide>0&&!st.hideDone;
+  const drawPlayer=()=>{
+    ellipse(player.x-camX,player.y+4,26,6,'rgba(0,0,0,.28)');
+    let row=0,frame=Math.floor(time*10)%6;
+    if(hiding){row=1;frame=clamp(Math.floor(st.hide*1.6),0,5);}
+    else if(st.reveal>0){row=2;frame=clamp(2+Math.floor(st.reveal*1.4),2,5);}
+    else if(!player.onGround){row=0;frame=player.vy<0?1:4;}
+    else if(Math.abs(player.vx)<25){drawIlya(player.x-camX,player.y+3,player.face,1,Math.floor(time*2)%4,116);return;}
+    if(!drawCell(art.ilyarun,300,300,frame,row,player.x-camX,player.y+4,132,132))
+      drawIlya(player.x-camX,player.y+3,player.face,3,Math.floor(player.walk)%8,116);
+  };
+  if(!hiding)drawPlayer();
+  // القطيع: صفوف بعمق مختلف، والغبار خلفه
+  const members=[
+    {dx:-560,dy:-64,row:1,w:250},{dx:-430,dy:-44,row:0,w:285},{dx:-320,dy:-70,row:2,w:205},
+    {dx:-235,dy:-26,row:1,w:300},{dx:-120,dy:-52,row:0,w:320},{dx:-30,dy:-8,row:2,w:225},
+    {dx:55,dy:-34,row:0,w:340},{dx:120,dy:2,row:1,w:330}
+  ];
+  if(st.started){
+    for(let i=0;i<3;i++){
+      const fr=Math.floor(time*7+i*2)%6;
+      drawCell(art.dust,300,240,fr,0,st.herdX-260-i*210-camX,GROUND+16,340,272,.5);
+    }
+    members.forEach((m,i)=>{
+      const fr=Math.floor(time*9+i*1.7)%6;
+      drawCell(art.stampede,360,240,fr,m.row,st.herdX+m.dx-camX,GROUND+m.dy+8,m.w,m.w*240/360);
+    });
+  }
+  if(hiding)drawPlayer();
+  // وجه الفتحة فوق إيليا حتى يبين داخلها
+  drawCell(art.land,480,300,1,1,4750-camX,GROUND+12,580,363);
+  // غبار وحطام التحطيم
+  for(const fx of st.fx){
+    const fr=clamp(Math.floor(fx.t*6),0,5);
+    drawCell(art.dust,300,240,fr,0,fx.x-camX,GROUND+14,320,256,.85);
+    drawCell(art.dust,300,240,fx.kind%6,1,fx.x-camX,GROUND-70-fx.t*55,240,192,1-fx.t*.6);
+  }
+  // قصب أمامي خفيف
+  for(let x=120;x<6300;x+=980)drawCell(art.land,480,300,3,1,x-camX*.92,H+34,430,269,.55);
+}
 function draw(){
   ctx.save();
+  if(phase>=6){
+    if(shake>0)ctx.translate((rnd(time*91)-.5)*shake,(rnd(time*113)-.5)*shake);
+    drawStampede();
+    for(const p of particles){ctx.save();ctx.globalAlpha=clamp(p.life/p.max,0,1);ellipse(p.x-camX,p.y,p.size,p.size,p.color);ctx.restore();}
+    if(sceneFade>.003){ctx.fillStyle=`rgba(16,42,48,${sceneFade*.97})`;ctx.fillRect(-30,-30,W+60,H+60);}
+    ctx.restore();return;
+  }
   if(shake>0)ctx.translate((rnd(time*91)-.5)*shake,(rnd(time*113)-.5)*shake);
   drawBackground();
   drawAnimatedBirds();
@@ -1214,7 +1418,7 @@ async function enterLandscape(){
 }
 function loadSave(){try{return JSON.parse(localStorage.getItem('ahwar-save')||'null');}catch(e){return null;}}
 const existingSave=loadSave();
-if(existingSave&&existingSave.phase>0&&existingSave.phase<6)document.getElementById('continueBtn').style.display='';
+if(existingSave&&existingSave.phase>0&&existingSave.phase<7)document.getElementById('continueBtn').style.display='';
 function startGame(fromSave){
   if(started)return;
   document.body.classList.add('playing');titleEl.classList.add('hidden');
@@ -1262,7 +1466,7 @@ document.getElementById('sound').addEventListener('click',e=>{
 window.__ahwar={
   get phase(){return phase;},get finished(){return finished;},
   get secrets(){return {...secrets};},get player(){return player;},get boat(){return boat;},
-  get fishing(){return fishing;},get inBoat(){return inBoat;},
+  get fishing(){return fishing;},get inBoat(){return inBoat;},get stampede(){return stampede;},startStampede:()=>startStampedeScene(false),
   start:()=>startGame(null),interact,update,
   teleport:x=>{player.x=x;if(inBoat)boat.x=x;camX=clamp(x-W*.42,0,WORLD-W);},
   skipDialogue:clearDialogue,get dialogue(){return dlgCurrent;},get dlgQueueLength(){return dlgQueue.length;},
