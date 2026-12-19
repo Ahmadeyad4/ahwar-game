@@ -460,7 +460,7 @@ function startStampedeScene(intro){
 }
 function hideFromHerd(){
   if(!stampede||stampede.hide||stampede.hideDone)return;
-  stampede.hide=.001;player.vx=0;setObjective('المهمة: ابقَ داخل القصب');
+  stampede.hide=.001;player.vx=0;clearDialogue();setObjective('المهمة: ابقَ داخل القصب');
   say(['إيليا: أطبّ داخل القصب… وخلي القطيع يروح بالطريق!']);
 }
 function climbLookout(){
@@ -736,6 +736,7 @@ function updateStampede(dt,dir){
       else if(player.x>3680&&player.x<4120)setObjective('المهمة: ادخل قن الدجاج واطلع من الجهة الثانية');
       else if(player.x>=1250)setObjective('المهمة: اهرب واقفز فوق العقبات');
     }
+    if(!st.hide&&!st.hideDone&&player.x>4590)hideFromHerd();
     if(player.x>3980&&player.x<4120&&!st.coopSaid){st.coopSaid=true;say(['إيليا: من داخل القن… بسرعة، للجهة الثانية!'],false);}
     if(st.hideDone&&player.x>5360&&!st.reveal)climbLookout();
   }
@@ -1343,7 +1344,7 @@ function drawStampede(){
   }
   if(hiding)drawPlayer();
   // وجه الفتحة فوق إيليا حتى يبين داخلها
-  drawCell(art.land,480,300,1,1,4750-camX,GROUND+22,650,406);
+  drawCell(art.land,480,300,1,1,4750-camX,GROUND+22,650,406,.93);
   // غبار وحطام التحطيم
   for(const fx of st.fx){
     const fr=clamp(Math.floor(fx.t*6),0,5);
