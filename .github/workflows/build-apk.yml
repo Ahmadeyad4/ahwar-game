@@ -156,8 +156,8 @@ jobs:
               private static final String REPO = "Ahmadeyad4/ahwar-game";
               private static final String[] GAME_FILES = {
                       "index.html", "village.webp", "marsh.webp", "foreground.webp",
-                      "characters.webp", "ilya.webp", "ilyaturn.webp", "ella.webp",
-                      "house.webp", "floating.webp", "npcs.webp",
+                      "characters.webp", "ilya.webp", "ilyaturn.webp", "ella.webp", "ellaturn.webp",
+                      "house.webp", "floating.webp", "npcs.webp", "npcturn.webp",
                       "housefront.webp", "housedoor.webp", "foreground2.webp"
               };
 
