@@ -261,8 +261,8 @@ function currentAction(){
     if(dist(player.x,790)<100&&!hasNecklace)return{label:'تحدّث مع إيلا',run:talkEllaEarly};
     if(!chestOpen&&dist(player.x,640)<95)return{label:'افتح صندوق أبيك',run:openLock};
     if(dist(player.x,210)<85)return{label:'فتّش الموقد',run:()=>say('جمر خفيف ورائحة خبز. أمك صحت قبلك كالعادة.',false)};
+    if(hasNecklace&&dist(player.x,1030)<185)return{label:'افتح الباب واخرج',run:leaveHouse};
     if(dist(player.x,1000)<90)return{label:'فتّش الشباك',run:()=>say('شباك أبيك، مرقّعة بإتقان. علامة صغيرة محفورة على الطافية: قصبة وهلال.',false)};
-    if(hasNecklace&&dist(player.x,1030)<100)return{label:'افتح الباب واخرج',run:leaveHouse};
   }
   if(phase===1&&dist(player.x,1245)<125)return{label:'افتح الباب وادخل البيت',run:enterHouse};
   if(phase===1&&dist(player.x,boat.x)<140)return{label:'اركب المشحوف',run:boardBoat};
