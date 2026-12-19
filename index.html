@@ -595,7 +595,7 @@ function update(dt){
       }
     }
   }
-  const targetX=clamp((inBoat?boat.x:player.x)-W*.42,0,WORLD-W);
+  const targetX=phase===0?0:clamp((inBoat?boat.x:player.x)-W*.42,0,WORLD-W);
   camX=lerp(camX,targetX,1-Math.pow(.002,dt));
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.vy+=(p.grav||0)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)particles.splice(i,1);}
   for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];r.life-=dt;r.r+=42*dt;if(r.life<=0)ripples.splice(i,1);}
@@ -624,7 +624,7 @@ function drawBackground(){
   drawBgImage(art.marsh,Math.max(marshA,.0),.10);
   drawBgImage(art.village,villageA,.16);
   drawBgImage(art.floating,floatA,.13);
-  if(houseA>0&&artReady(art.house)){ctx.save();ctx.globalAlpha=houseA;ctx.drawImage(art.house,-clamp(camX*.55,0,420),-20,1700,765);ctx.restore();}
+  if(houseA>0&&artReady(art.house)){ctx.save();ctx.globalAlpha=houseA;ctx.drawImage(art.house,0,0,W,H);ctx.restore();}
   // ضباب وقصب يغطيان لحظة امتزاج لوحتين حتى لا تبدو اللعبة مقطعة
   const blend=Math.max(villageA*(1-villageA),floatA*(1-floatA))*4;
   if(phase>0&&blend>.04){
@@ -858,7 +858,7 @@ function drawHouseExterior(){
   drawDoorLeaf(doorCenter-56-camX,GROUND+4,112,218,exteriorDoorOpen);
 }
 function drawInteriorDoor(wx,open){
-  const x=wx-camX,bottom=GROUND+3,w=158,h=252;
+  const x=1102,bottom=542,w=192,h=368;
   if(x+w<-80||x-w>W+80)return;
   if(artReady(art.interiordoor)){
     const pos=clamp(open,0,1)*4,frame=Math.min(3,Math.floor(pos)),frac=pos-frame;
@@ -909,7 +909,7 @@ function drawProps(){
     drawHouseProp(8,ella.x+72-camX,GROUND+2,54);
     // باب قصب واضح عند مخرج البيت
     drawInteriorDoor(1120,houseDoorOpen);
-    if(hasNecklace&&houseDoorOpen<.05)glowMark(1120,GROUND-214);
+    if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
   if(phase>=1&&camX<1700)drawHouseExterior();
   // docks
