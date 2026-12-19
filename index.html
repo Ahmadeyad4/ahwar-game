@@ -1436,20 +1436,20 @@ function draw(){
       if(sleeping.stage==='lie')fr=sleeping.t<.55?0:(sleeping.t<1.1?1:2);
       else if(sleeping.stage==='sleep')fr=Math.floor(sleeping.t/4)%2?3:2;
       else fr=sleeping.t<.8?4:5;
-      drew=drawCell(art.ilyasleep,300,300,fr,0,235-camX,GROUND-28,250,250);
+      drew=drawCell(art.ilyasleep,300,300,fr,0,228-camX,GROUND-34,185,185);
       if(sleeping.stage==='sleep'){
         ctx.save();ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='800 30px system-ui';
         const bob=Math.sin(time*2)*5;
-        ctx.fillText('Z',300-camX,GROUND-215+bob);
-        ctx.font='800 22px system-ui';ctx.fillText('z',328-camX,GROUND-240-bob);
-        ctx.font='800 16px system-ui';ctx.fillText('z',348-camX,GROUND-258+bob);
+        ctx.fillText('Z',292-camX,GROUND-168+bob);
+        ctx.font='800 22px system-ui';ctx.fillText('z',318-camX,GROUND-190-bob);
+        ctx.font='800 16px system-ui';ctx.fillText('z',336-camX,GROUND-206-bob);
         ctx.restore();
       }
     }
-    if(player.turnT<1&&player.onGround&&!actionAnim){
+    if(!sleeping&&player.turnT<1&&player.onGround&&!actionAnim){
       const seq=player.face<0?[0,1,2,3,4]:[4,3,2,1,0];
       drew=drawIlyaTurn(player.x-camX,player.y+3,0,seq[Math.min(4,Math.floor(player.turnT*5))],player.face,pH);
-    }else if(!moving&&player.onGround&&!actionAnim&&!keys.down){
+    }else if(!sleeping&&!moving&&player.onGround&&!actionAnim&&!keys.down){
       const talking=dialogueActive();
       drew=drawIlyaTurn(player.x-camX,player.y+3,talking?2:1,Math.floor(time*(talking?3:2))%4,player.face,pH);
     }
