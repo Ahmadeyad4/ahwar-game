@@ -461,7 +461,7 @@ function startStampedeScene(intro){
 function hideFromHerd(){
   if(!stampede||stampede.hide||stampede.hideDone)return;
   stampede.hide=.001;player.vx=0;clearDialogue();setObjective('المهمة: ابقَ داخل القصب');
-  say(['إيليا: أطبّ داخل القصب… وخلي القطيع يروح بالطريق!']);
+  say(['إيليا: أطبّ داخل القصب… وخلي القطيع يعبر من يمي!']);
 }
 function climbLookout(){
   if(!stampede||stampede.reveal)return;
@@ -686,7 +686,7 @@ function updateStampede(dt,dir){
   }else if(st.reveal>0){
     st.reveal+=dt;
     player.x=lerp(player.x,5510,1-Math.pow(.02,dt));
-    player.y=stampedeGroundY(player.x);player.vx=0;player.face=1;
+    player.y=stampedeGroundY(player.x);player.vx=0;player.face=-1;
     if(st.reveal>1.1&&!st.ended&&!dialogueActive()){
       st.ended=true;phase=7;finished=true;save();
       setObjective('اكتمل مشهد الهروب');
@@ -760,7 +760,7 @@ function updateStampede(dt,dir){
       say(['إيليا: لازم أركض أسرع وما أتوقف!'],false);
     }
   }
-  st.herdLane=lerp(st.herdLane||0,(st.hide>0||st.hideDone)?24:0,1-Math.pow(.01,dt));
+  st.herdLane=lerp(st.herdLane||0,(st.hide>0||st.hideDone)?-36:0,1-Math.pow(.01,dt));
   // تحطيم العقبات
   for(const o of st.obs){
     if(!o.smashed&&st.herdX+235>=o.x-o.w/2){
@@ -1269,10 +1269,12 @@ function drawForeground(){
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.24)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
 }
-function drawCell(img,cw,ch,col,row,x,bottom,w,h,alpha=1){
+function drawCell(img,cw,ch,col,row,x,bottom,w,h,alpha=1,flip=false){
   if(!artReady(img))return false;
   ctx.save();ctx.globalAlpha=alpha;
-  ctx.drawImage(img,col*cw,row*ch,cw,ch,x-w/2,bottom-h,w,h);ctx.restore();return true;
+  if(flip){ctx.translate(x,bottom);ctx.scale(-1,1);ctx.drawImage(img,col*cw,row*ch,cw,ch,-w/2,-h,w,h);}
+  else ctx.drawImage(img,col*cw,row*ch,cw,ch,x-w/2,bottom-h,w,h);
+  ctx.restore();return true;
 }
 function drawStampede(){
   const st=stampede||(resetStampede(),stampede);
@@ -1295,8 +1297,7 @@ function drawStampede(){
   ctx.fillStyle=grd;ctx.fillRect(0,GROUND-4,W,H-GROUND+4);
   for(let x=-400;x<6400;x+=780)drawCell(art.land,480,300,0,0,x-camX,H+26,800,500,1);
   // الطريق الترابي اللي يركض عليه القطيع
-  ctx.fillStyle='rgba(238,205,150,.85)';ctx.fillRect(0,GROUND+8,W,52);
-  ctx.fillStyle='rgba(180,130,75,.55)';ctx.fillRect(0,GROUND+8,W,4);ctx.fillRect(0,GROUND+56,W,4);
+  ctx.fillStyle='rgba(238,205,150,.45)';ctx.fillRect(0,GROUND-14,W,30);
   // جذع النخلة والبالات والحفرة
   drawCell(art.land,480,300,2,0,1010-camX,GROUND+8,430,269);
   drawCell(art.land,480,300,3,0,1700-camX,GROUND+8,460,235);
@@ -1320,7 +1321,7 @@ function drawStampede(){
     else if(st.reveal>0){row=2;frame=clamp(2+Math.floor(st.reveal*1.4),2,5);}
     else if(!player.onGround){row=0;frame=player.vy<0?1:4;}
     else if(Math.abs(player.vx)<25){drawIlya(player.x-camX,player.y+3,player.face,1,Math.floor(time*2)%4,116);return;}
-    if(!drawCell(art.ilyarun,300,300,frame,row,player.x-camX,player.y+4,hiding?112:132,hiding?112:132))
+    if(!drawCell(art.ilyarun,300,300,frame,row,player.x-camX,player.y+4,hiding?112:132,hiding?112:132,1,st.reveal>0))
       drawIlya(player.x-camX,player.y+3,player.face,3,Math.floor(player.walk)%8,116);
   };
   if(insideCoop&&!hiding)drawPlayer();
