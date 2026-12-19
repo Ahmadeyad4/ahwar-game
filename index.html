@@ -129,7 +129,7 @@ let cinematic=null,sceneFade=0,houseDoorOpen=0,exteriorDoorOpen=0,activeSpeaker=
 // مشهد هروب قطيع الجاموس (بداية المرحلة الثانية)
 let stampede=null;
 const STAMP_OBS=[
- {x:1250,kind:0,w:250,h:155,hit:112},{x:2180,kind:1,w:220,h:165,hit:118},
+ {x:1250,kind:0,w:250,h:140,hit:98},{x:2180,kind:1,w:220,h:165,hit:118},
  {x:3420,kind:2,w:200,h:215,hit:125},{x:4120,kind:3,w:320,h:220,hit:132}
 ];
 function resetStampede(){
@@ -651,6 +651,8 @@ function update(dt){
 
 function stampedeGroundY(x){
   let gy=GROUND;
+  // جذع النخلة المائل: يصعد فوقه ويركض لنهايته ثم يقفز فوق السياج
+  gy-=152*smoothstep(790,1110,x)*(1-smoothstep(1135,1190,x));
   // الصعود فوق بالات القصب ثم النزول
   gy-=205*smoothstep(1460,1700,x)*(1-smoothstep(1780,1980,x));
   // التل المرتفع بعد الفتحة
@@ -718,7 +720,8 @@ function updateStampede(dt,dir){
     if(!st.hideDone){
       if(player.x>4380)setObjective('المهمة: اختبئ في الفتحة');
       else if(player.x>2380&&player.x<2640)setObjective('المهمة: اقفز فوق الحفرة');
-      else if(player.x>900)setObjective('المهمة: اهرب واقفز فوق العقبات');
+      else if(player.x>650&&player.x<1250)setObjective('المهمة: اصعد الجذع واقفز فوق السياج');
+      else if(player.x>=1250)setObjective('المهمة: اهرب واقفز فوق العقبات');
     }
     if(st.hideDone&&player.x>5360&&!st.reveal)climbLookout();
   }
