@@ -158,7 +158,7 @@ jobs:
                       "index.html", "village.webp", "marsh.webp", "foreground.webp",
                       "characters.webp", "ilya.webp", "ilyaturn.webp", "ella.webp", "ellaturn.webp",
                       "house.webp", "floating.webp", "npcs.webp", "npcturn.webp",
-                      "housefront.webp", "housedoor.webp", "foreground2.webp"
+                      "housefront.webp", "housedoor.webp", "foreground2.webp", "boat.webp", "buffalo.webp", "props.webp", "houseprops.webp", "birds.webp", "fish.webp", "env.webp"
               };
 
               private WebView webView;
