@@ -168,7 +168,8 @@ let introWake=0;
 let chores={water:false,net:false,fodder:false,netFix:0};
 let rescue={plank:false,laid:false,dogCalm:false,pulls:0,done:false};
 let whisperSeen=false;
-let farewellDone=false; // {t,stage:'lie'|'sleep'|'wake'}
+let farewellDone=false;
+let returnedHome=false; // {t,stage:'lie'|'sleep'|'wake'}
 const STAMP_OBS=[
  {x:1250,kind:0,w:250,h:140,hit:98},{x:2180,kind:1,w:220,h:150,hit:92},
  {x:3420,kind:2,w:200,h:200,hit:100},{x:4120,kind:3,w:320,h:205,hit:105,pass:true}
@@ -182,7 +183,7 @@ const secrets={map:false,buffalo:false,machine:false,notebook:false,shell:false}
 const keys={left:false,right:false,down:false,run:false};
 let dirHold=0,lastDir=0;
 const player={x:300,y:GROUND,vx:0,vy:0,face:1,faceVis:1,faceShown:1,turnT:1,onGround:true,walk:0,running:false};
-const boat={x:1620,vx:0};
+const boat={x:2200,vx:0};
 const ella={x:790,y:GROUND};
 const fishSpots=[{x:2180,caught:false},{x:3380,caught:false},{x:4620,caught:false}];
 const particles=[],ripples=[];
@@ -253,7 +254,7 @@ function groundAt(x){for(const g of grounds)if(x>=g.x1&&x<=g.x2)return g.y;retur
 
 function reset(fromSave){
   started=true;finished=false;fishCaught=0;inBoat=false;
-  talkedMother=false;chores={water:false,net:false,fodder:false,netFix:0};rescue={plank:false,laid:false,dogCalm:false,pulls:0,done:false};whisperSeen=false;farewellDone=false;chestOpen=false;hasMap=false;hasNecklace=false;lockPicks=[];mapOpen=false;mapUI.classList.add('hidden');refreshMap();
+  talkedMother=false;chores={water:false,net:false,fodder:false,netFix:0};rescue={plank:false,laid:false,dogCalm:false,pulls:0,done:false};whisperSeen=false;farewellDone=false;returnedHome=false;chestOpen=false;hasMap=false;hasNecklace=false;lockPicks=[];mapOpen=false;mapUI.classList.add('hidden');refreshMap();
   gate1Open=false;gate2Open=false;buffaloRevealed=false;stillTimer=0;shellTaken=false;
   bundleX=2750;bundleAside=0;logLift=0;logLiftTarget=0;bundleMission=false;logMission=false;
   villageTalked=new Set();machinePart=false;basketFills=0;doorOpen=0;notebookRead=false;
@@ -263,13 +264,13 @@ function reset(fromSave){
   villagers.forEach(v=>v.faceVis=1);
   Object.keys(secrets).forEach(k=>secrets[k]=false);
   fishSpots.forEach(s=>s.caught=false);particles.length=0;ripples.length=0;
-  boat.x=1620;boat.vx=0;player.x=300;player.y=GROUND;player.vx=0;player.vy=0;player.face=1;player.faceVis=1;camX=0;
+  boat.x=2200;boat.vx=0;player.x=300;player.y=GROUND;player.vx=0;player.vy=0;player.face=1;player.faceVis=1;camX=0;
   phase=0;updateSecrets();endingEl.classList.add('hidden');lockUI.classList.remove('show');
   if(fromSave&&fromSave.phase>0){restorePhase(fromSave);}
   else{
     setObjective('المهمة: كلّم أمك وفتّش البيت');
-    player.x=215;sleeping={t:0,stage:'sleep'};introWake=.001;activeSpeaker='ella';
-    say(['إيلا: إيليا…','إيلا: إيليا! الشمس طلعت!','إيليا: بعدني نايم…','إيلا: أنت وعدتني تاخذني وياك اليوم.','إيليا: وين؟','إيلا: للماي!','إيليا: إذا خلصت شغلي.','إيلا: كل يوم تكول إذا خلصت شغلك!'],false);
+    player.x=215;sleeping={t:0,stage:'sleep'};introWake=0;
+    say('إيليا: صباح جديد… الشمس طلعت.',false);
   }
   save();
 }
@@ -306,26 +307,27 @@ function currentAction(){
     if(dist(player.x,790)<100&&!hasNecklace)return{label:'تحدّث مع إيلا',run:talkEllaEarly};
     if(talkedMother&&!chores.water&&dist(player.x,350)<90)return{label:'جيب جرة الماي لأمك',run:()=>doChore('water')};
     if(talkedMother&&!chores.fodder&&dist(player.x,880)<90)return{label:'رتّب حزمة العلف',run:()=>doChore('fodder')};
-    if(talkedMother&&!chores.net&&dist(player.x,1000)<95)return{label:'صلّح الشبكة الممزقة',run:()=>doChore('net')};
     if(!chestOpen&&dist(player.x,640)<95)return{label:'افتح صندوق أبيك',run:()=>{
-      if(!(chores.water&&chores.net&&chores.fodder)){say('الأم: خلّص شغلك أول، بعدين الصندوق.',false);return;}
+      if(!returnedHome){say('الأم: صندوق أبوك ينتظر. روح للقرية وارجع، بعدين نفتحه.',false);return;}
       openLock();
     }};
     if(dist(player.x,210)<85)return{label:'فتّش الموقد',run:()=>say('جمر خفيف ورائحة خبز. أمك صحت قبلك كالعادة.',false)};
-    if(hasNecklace&&dist(player.x,1030)<185)return{label:'افتح الباب واخرج',run:leaveHouse};
+    if(chores.water&&chores.fodder&&dist(player.x,1030)<185)return{label:'افتح الباب واخرج',run:leaveHouse};
     if(dist(player.x,1000)<90)return{label:'فتّش الشباك',run:()=>say('شباك أبيك، مرقّعة بإتقان. علامة صغيرة محفورة على الطافية: قصبة وهلال.',false)};
   }
   if(phase===1&&dist(player.x,1245)<125)return{label:'افتح الباب وادخل البيت',run:enterHouse};
+  if(phase===1&&!chores.net&&dist(player.x,1380)<95)return{label:'صلّح الشبكة الممزقة',run:()=>doChore('net')};
   if(phase===1&&!rescue.done){
-    if(!rescue.plank&&dist(player.x,1850)<90)return{label:'خذ اللوح الخشبي',run:()=>{rescue.plank=true;say('إيليا: هذا اللوح يمشيني فوق الطين.',false);}};
-    if(rescue.plank&&!rescue.laid&&dist(player.x,2240)<120)return{label:'مدّ اللوح فوق الطين',run:()=>{rescue.laid=true;say('إيليا: زين… بس الكلب مخوّفها.',false);}};
-    if(rescue.laid&&!rescue.dogCalm&&dist(player.x,2050)<110)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
-    if(rescue.dogCalm&&dist(player.x,2280)<130)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
+    if(!rescue.plank&&dist(player.x,1500)<80)return{label:'خذ اللوح الخشبي',run:()=>{rescue.plank=true;say('إيليا: هذا اللوح يمشيني فوق الطين.',false);}};
+    if(rescue.plank&&!rescue.laid&&dist(player.x,1840)<110)return{label:'مدّ اللوح فوق الطين',run:()=>{rescue.laid=true;say('إيليا: زين… بس الكلب مخوّفها.',false);}};
+    if(rescue.laid&&!rescue.dogCalm&&dist(player.x,1630)<100)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
+    if(rescue.dogCalm&&dist(player.x,1880)<120)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
   }
-  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1430)<100)return{label:'ودّع أمك وإيلا',run:farewell};
+  if(phase===1&&returnedHome&&chestOpen&&!farewellDone&&dist(player.x,2080)<100)return{label:'ودّع أمك وإيلا',run:farewell};
   if(phase===1&&dist(player.x,boat.x)<180)return{label:'اركب المشحوف',run:()=>{
     if(!rescue.done){say('إيليا: ما أكدر أترك الجاموسة عالقة بالطين.',false);return;}
-    if(!farewellDone){say('إيلا: إيليا! استنى… ودّعنا أول.',false);return;}
+    if(returnedHome&&!farewellDone){say('إيلا: إيليا! استنى… ودّعنا أول.',false);return;}
+    if(returnedHome){boardToHideout();return;}
     boardBoat();
   }};
   if(inBoat){
@@ -341,7 +343,7 @@ function currentAction(){
     const v=villagers.find(v=>dist(player.x,v.x)<150);
     if(v)return{label:'اسأل '+v.name,run:()=>talkVillager(v)};
     if(villageTalked.size>=5&&!machinePart&&dist(player.x,7080)<110)return{label:'فُكّ الشبكة العالقة',run:freeMachinePart};
-    if(machinePart&&dist(player.x,7100)<130)return{label:'اركب المشحوف نحو الجزيرة',run:boardToHideout};
+    if(machinePart&&dist(player.x,7100)<130)return{label:'اركب المشحوف وارجع للبيت',run:returnHome};
   }
   if(phase===4){
     if(basketFills<3&&dist(player.x,8060)<110)return{label:'املأ سلة الثقل بالماء',run:fillBasket};
@@ -362,7 +364,7 @@ function talkMother(){
 }
 function updateChoreObjective(){
   const done=[chores.water,chores.net,chores.fodder].filter(Boolean).length;
-  if(done>=3)setObjective('المهمة: افتح صندوق أبيك');
+  if(done>=3)setObjective('المهمة: خلّص الجاموسة من الطين');else if(chores.water&&chores.fodder)setObjective('المهمة: صلّح الشبكة برّه البيت');
   else setObjective('المهمة: أعمال الصباح ('+done+' من 3)');
 }
 function doChore(kind){
@@ -374,7 +376,7 @@ function doChore(kind){
     chores.net=true;say('إيليا: صارت الشبكة مثل ما كانت.',false);
   }
   updateChoreObjective();
-  if(chores.water&&chores.net&&chores.fodder)say(['الأم: خلصت شغلك. هسه روح شوف صندوق أبوك.','الأم: أبوك كان يكول: القصبة تنحني، الهلال يراقب، والسمكة تعرف الطريق.'],false);
+  if(chores.water&&chores.net&&chores.fodder)say(['الأم: خلصت شغلك. روح للقرية، ومن ترجع نشوف صندوق أبوك.','الأم: أبوك كان يكول: القصبة تنحني، الهلال يراقب، والسمكة تعرف الطريق.'],false);
 }
 function pullBuffalo(){
   rescue.pulls++;
@@ -400,9 +402,19 @@ function talkEllaEarly(){
   say(['إيلا: إذا صدت سمكة كبيرة، لا تنسى حصتي.','إيليا: وإذا صدت صغيرة؟','إيلا: هم حصتي. أنا أختك، مو شريكتك بالصيد.']);
 }
 function openLock(){
-  lockPicks=[];lockUI.classList.add('show');
-  document.querySelectorAll('.sym').forEach(b=>b.classList.remove('picked'));
-  say(talkedMother?'ثلاثة رموز: قصبة، هلال، سمكة… بأي ترتيب؟ تذكّر كلام أمك.':'قفل بثلاثة رموز. أمك تعرف حكاية هذا الصندوق.',false);
+  if(chestOpen)return;
+  chestOpen=true;hasMap=true;hasNecklace=true;gainSecret('map');refreshMap();activeSpeaker='ella';
+  say([
+    'انفتح الصندوق… خريطة قديمة بخط أبيك، عليها قنوات وعلامات تحت الماء.',
+    'إيليا: هاي مو خريطة صيد… هاي علامات تحت الماء.',
+    'إيلا: هاي أعرفها! أبويه أخذني إلها مرة.',
+    'إيليا: تذكرين الطريق؟',
+    'إيلا: إي… بس المكان بيه شجرة كبيرة، وجوهها حجر مثل وجه السمچة.',
+    'إيليا: زين، من نرجع نروح نشوفه.',
+    'إيلا: توعدني؟',
+    'إيليا: أوعدج.'
+  ]);
+  setObjective('المهمة: ودّع أمك وإيلا عند المرسى');
 }
 document.querySelectorAll('.sym').forEach(btn=>{
   btn.addEventListener('pointerdown',e=>{
@@ -425,7 +437,7 @@ document.querySelectorAll('.sym').forEach(btn=>{
         'إيلا: توعدني؟',
         'إيليا: أوعدج.'
       ]);
-      hasNecklace=true;setObjective('المهمة: اركب المشحوف');
+      hasNecklace=true;setObjective('المهمة: ودّع أمك وإيلا عند المرسى');
     }else{
       say('القفل ما انفتح. الرموز صحيحة… بس الترتيب غلط.',false);
       lockPicks=[];
@@ -523,11 +535,16 @@ function freeMachinePart(){
   say(['إيليا: هاي قطعة آلة… وعليها علامة. هاي مو من مشحوفنا.','العجوز: لهذا كتلك: لا تكلّم أحداً. خريطة أبيك ترسم قناة ما يعرفها غيره… روح شوف مخبأه.']);
   setObjective('المهمة: اركب المشحوف');
 }
+function returnHome(){sceneTransition(()=>{
+  returnedHome=true;inBoat=false;phase=0;player.x=900;player.y=GROUND;player.face=-1;boat.x=2200;camX=0;save();
+  setObjective('المهمة: افتح صندوق أبيك');
+  say(['الأم: رجعت؟ زين. هسه رتّب أغراض أبوك وافتح صندوقه.'],false);
+});}
 function boardToHideout(){sceneTransition(()=>boardToHideoutNow());}
 function boardToHideoutNow(){
   inBoat=true;phase=4;boat.x=6880;player.x=6880;player.face=1;save();
   setObjective('المهمة: أبحر إلى جزيرة أبيك');
-  say('الصياد جاب المشحوف لطرف المرسى. القناة المخفية تفتح بين القصب.',false);
+  say('الخارطة بيدك، والقناة المخفية تفتح بين القصب نحو جزيرة أبيك.',false);
   splash(boat.x,WATER_Y,16);
 }
 function disembarkHideout(){sceneTransition(()=>disembarkHideoutNow());}
@@ -1231,7 +1248,6 @@ function drawProps(){
     // قطع الأثاث المنفصلة: كل قطعة بمكانها وحجمها
     const F=(idx,x,bottom,w,h=w)=>drawCell(art.housefurniture,300,300,idx%4,Math.floor(idx/4),x-camX,bottom,w,h);
     F(6,640,GROUND+38,380,190);          // الحصيرة
-    F(2,335,365,230,190);                // شبكة الصيد
     F(3,462,345,115,170);                // الحبل
     F(11,728,330,140,165);              // السمك المعلّق
     F(7,762,452,190,150);                // الرف
@@ -1241,7 +1257,6 @@ function drawProps(){
     F(5,700,GROUND+12,88,80);           // السلة
     F(8,548,GROUND+12,58,105);           // الفانوس
     F(9,862,GROUND+12,100,82);           // الكرسي
-    F(10,118,GROUND+20,180,80);          // حزمة القصب
     const cx=640-camX;
     ellipse(cx,GROUND+4,62,8,'rgba(0,0,0,.28)');
     if(!drawHouseProp(chestOpen?1:0,cx,GROUND+2,160)&&!drawProp(0,cx,GROUND+2,150)){
@@ -1271,29 +1286,37 @@ function drawProps(){
     drawHouseProp(8,ella.x+72-camX,GROUND+2,54);
     if(!chores.water)drawCell(art.chores,300,300,0,0,350-camX,GROUND+4,86,86);
     if(!chores.fodder)drawCell(art.chores,300,300,0,1,880-camX,GROUND+4,120,120);
-    drawCell(art.chores,300,300,chores.net?3:2,0,1000-camX,GROUND+4,150,150);
     drawCell(art.bed,480,240,sleeping?1:0,0,210-camX,GROUND+10,260,130);
     // باب قصب واضح عند مخرج البيت
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
   if(phase===1&&camX<2700){
+    // يابسة واحدة متصلة: البيت والشبكة والمرسى ومنطقة الطين
+    const lx1=1080-camX,lx2=2560-camX;
+    ctx.fillStyle='#7c5a34';ctx.fillRect(lx1,GROUND+2,lx2-lx1,86);
+    ctx.fillStyle='#5f7a3a';ctx.fillRect(lx1,GROUND-4,lx2-lx1,18);
+    ctx.fillStyle='#8a6a42';
+    for(let x=lx1+20;x<lx2;x+=90)ctx.fillRect(x,GROUND+22,46,10);
+    ctx.fillStyle='#4e6b32';
+    for(let x=lx1+12;x<lx2;x+=64)ctx.fillRect(x,GROUND-12,5,14);
     drawHouseExterior();
-    if(!rescue.plank)drawCell(art.chores,300,300,3,1,1850-camX,GROUND+6,150,150);
-    if(rescue.laid)drawCell(art.chores,300,300,3,1,2240-camX,GROUND+16,190,90);
+    drawCell(art.chores,300,300,chores.net?3:2,0,1380-camX,GROUND+4,160,160);
+    if(!rescue.plank)drawCell(art.chores,300,300,3,1,1500-camX,GROUND+6,150,150);
+    if(rescue.laid)drawCell(art.chores,300,300,3,1,1840-camX,GROUND+16,190,90);
     // حفرة الطين اللي عالقة بيها الجاموسة
-    ellipse(2320-camX,GROUND+8,190,26,'#5d4023');
-    ellipse(2320-camX,GROUND+4,150,19,'#7a552e');
-    ellipse(2260-camX,GROUND+2,52,10,'#8f6a3c');
-    ellipse(2385-camX,GROUND+3,58,11,'#8f6a3c');
+    ellipse(1900-camX,GROUND+8,190,26,'#5d4023');
+    ellipse(1900-camX,GROUND+4,150,19,'#7a552e');
+    ellipse(1840-camX,GROUND+2,52,10,'#8f6a3c');
+    ellipse(1965-camX,GROUND+3,58,11,'#8f6a3c');
     const bFrame=rescue.done?3:(rescue.dogCalm?2:(Math.floor(time*2)%2));
-    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?2380:2320)-camX,GROUND+6,190,190);
-    const dogX=rescue.dogCalm?2050:2050+Math.sin(time*2.2)*45;
+    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?1960:1900)-camX,GROUND+6,190,190);
+    const dogX=rescue.dogCalm?1630:1630+Math.sin(time*2.2)*35;
     const dFrame=rescue.dogCalm?2:(Math.floor(time*4)%2);
     drawCell(art.stuckbuffalo,300,300,dFrame,1,dogX-camX,GROUND+6,110,110);
-    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,2115-camX,GROUND+6,70,70);
-    if(rescue.done){
-      drawNpc(0,1520-camX,GROUND+2,158,-1,'mother');
-      drawCell(art.ellawake,300,300,0,1,1430-camX,GROUND+4,118,118);
+    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,1695-camX,GROUND+6,70,70);
+    if(rescue.done&&returnedHome){
+      drawNpc(0,2140-camX,GROUND+2,158,-1,'mother');
+      drawCell(art.ellawake,300,300,0,1,2050-camX,GROUND+4,118,118);
     }
   }
   // docks
@@ -1337,19 +1360,15 @@ function drawProps(){
     if(gate1Open&&!gate2Open)glowMark(4200+190+Math.cos(ang)*-380,WATER_Y-118+Math.sin(ang)*-380-34);
     drawBuffalo(4520,.9,1);
   }
-  if(phase===2&&artReady(art.whisper)){
-    const wx=2380-camX;
-    if(wx>-1100&&wx<W+100){
-      ctx.save();
-      ctx.globalAlpha=.92;
-      ctx.beginPath();ctx.roundRect(wx-520,54,1040,540,90);ctx.clip();
-      ctx.drawImage(art.whisper,wx-520,54,1040,540);
-      const fadeL=ctx.createLinearGradient(wx-520,0,wx-330,0);
-      fadeL.addColorStop(0,'rgba(0,0,0,0)');fadeL.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.restore();
-      // تدرج يذيب الحواف ويا الخلفية
-      ctx.save();ctx.globalCompositeOperation='destination-out';
-      ctx.restore();
+  if(phase===2){
+    // ممر الهمس: قصب عالٍ على الجانبين وضباب، بدون صورة مؤطرة
+    for(const rx of [2050,2380,2710]){
+      drawCell(art.land,480,300,3,1,rx-camX,GROUND+30,520,325,.9);
+    }
+    if(whisperSeen){
+      const mx=2380-camX;
+      ellipse(mx,WATER_Y-46,17,44,'rgba(40,60,55,.35)');
+      ellipse(mx,WATER_Y+16,15,26,'rgba(40,60,55,.22)');
     }
   }
   // village people + tangled net with machine part
