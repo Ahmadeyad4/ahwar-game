@@ -186,7 +186,7 @@ const boat={x:1620,vx:0};
 const ella={x:790,y:GROUND};
 const fishSpots=[{x:2180,caught:false},{x:3380,caught:false},{x:4620,caught:false}];
 const particles=[],ripples=[];
-const grounds=[{x1:-100,x2:1780,y:590},
+const grounds=[{x1:-100,x2:2550,y:590},
  {x1:4920,x2:5450,y:590},{x1:5450,x2:5580,y:578},{x1:5580,x2:5920,y:554},
  {x1:5920,x2:6040,y:566},{x1:6040,x2:6140,y:532},{x1:6140,x2:6240,y:500},{x1:6240,x2:6400,y:480},
  {x1:6400,x2:6500,y:540},{x1:6500,x2:6760,y:572},{x1:6760,x2:6860,y:556},{x1:6860,x2:7140,y:538},
@@ -322,8 +322,8 @@ function currentAction(){
     if(rescue.laid&&!rescue.dogCalm&&dist(player.x,2050)<110)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
     if(rescue.dogCalm&&dist(player.x,2280)<130)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
   }
-  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1470)<170)return{label:'ودّع أمك وإيلا',run:farewell};
-  if(phase===1&&dist(player.x,boat.x)<140)return{label:'اركب المشحوف',run:()=>{
+  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1430)<100)return{label:'ودّع أمك وإيلا',run:farewell};
+  if(phase===1&&dist(player.x,boat.x)<180)return{label:'اركب المشحوف',run:()=>{
     if(!rescue.done){say('إيليا: ما أكدر أترك الجاموسة عالقة بالطين.',false);return;}
     if(!farewellDone){say('إيلا: إيليا! استنى… ودّعنا أول.',false);return;}
     boardBoat();
@@ -1280,6 +1280,11 @@ function drawProps(){
     drawHouseExterior();
     if(!rescue.plank)drawCell(art.chores,300,300,3,1,1850-camX,GROUND+6,150,150);
     if(rescue.laid)drawCell(art.chores,300,300,3,1,2240-camX,GROUND+16,190,90);
+    // حفرة الطين اللي عالقة بيها الجاموسة
+    ellipse(2320-camX,GROUND+8,190,26,'#5d4023');
+    ellipse(2320-camX,GROUND+4,150,19,'#7a552e');
+    ellipse(2260-camX,GROUND+2,52,10,'#8f6a3c');
+    ellipse(2385-camX,GROUND+3,58,11,'#8f6a3c');
     const bFrame=rescue.done?3:(rescue.dogCalm?2:(Math.floor(time*2)%2));
     drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?2380:2320)-camX,GROUND+6,190,190);
     const dogX=rescue.dogCalm?2050:2050+Math.sin(time*2.2)*45;
