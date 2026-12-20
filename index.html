@@ -317,12 +317,12 @@ function currentAction(){
   }
   if(phase===1&&dist(player.x,1245)<125)return{label:'افتح الباب وادخل البيت',run:enterHouse};
   if(phase===1&&!rescue.done){
-    if(!rescue.plank&&dist(player.x,1360)<90)return{label:'خذ اللوح الخشبي',run:()=>{rescue.plank=true;say('إيليا: هذا اللوح يمشيني فوق الطين.',false);}};
-    if(rescue.plank&&!rescue.laid&&dist(player.x,1470)<110)return{label:'مدّ اللوح فوق الطين',run:()=>{rescue.laid=true;say('إيليا: زين… بس الكلب مخوّفها.',false);}};
-    if(rescue.laid&&!rescue.dogCalm&&dist(player.x,1530)<110)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
-    if(rescue.dogCalm&&dist(player.x,1500)<120)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
+    if(!rescue.plank&&dist(player.x,1850)<90)return{label:'خذ اللوح الخشبي',run:()=>{rescue.plank=true;say('إيليا: هذا اللوح يمشيني فوق الطين.',false);}};
+    if(rescue.plank&&!rescue.laid&&dist(player.x,2240)<120)return{label:'مدّ اللوح فوق الطين',run:()=>{rescue.laid=true;say('إيليا: زين… بس الكلب مخوّفها.',false);}};
+    if(rescue.laid&&!rescue.dogCalm&&dist(player.x,2050)<110)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
+    if(rescue.dogCalm&&dist(player.x,2280)<130)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
   }
-  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1900)<170)return{label:'ودّع أمك وإيلا',run:farewell};
+  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1470)<170)return{label:'ودّع أمك وإيلا',run:farewell};
   if(phase===1&&dist(player.x,boat.x)<140)return{label:'اركب المشحوف',run:()=>{
     if(!rescue.done){say('إيليا: ما أكدر أترك الجاموسة عالقة بالطين.',false);return;}
     if(!farewellDone){say('إيلا: إيليا! استنى… ودّعنا أول.',false);return;}
@@ -793,7 +793,7 @@ function update(dt){
       }
       player.x=clamp(player.x+player.vx*dt,45,WORLD-45);
       if(phase===0)player.x=clamp(player.x,60,1160);
-      if(phase===1)player.x=clamp(player.x,1180,2050);
+      if(phase===1)player.x=clamp(player.x,1180,2500);
       if(phase===3)player.x=clamp(player.x,4960,7120);
       if(phase===4)player.x=clamp(player.x,7560,8840);
       player.vy+=1450*dt;player.y+=player.vy*dt;
@@ -1276,19 +1276,19 @@ function drawProps(){
     // باب قصب واضح عند مخرج البيت
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
-  if(phase===1&&camX<2100){
+  if(phase===1&&camX<2700){
     drawHouseExterior();
-    if(!rescue.plank)drawCell(art.chores,300,300,3,1,1360-camX,GROUND+6,150,150);
-    if(rescue.laid)drawCell(art.chores,300,300,3,1,1470-camX,GROUND+16,190,90);
+    if(!rescue.plank)drawCell(art.chores,300,300,3,1,1850-camX,GROUND+6,150,150);
+    if(rescue.laid)drawCell(art.chores,300,300,3,1,2240-camX,GROUND+16,190,90);
     const bFrame=rescue.done?3:(rescue.dogCalm?2:(Math.floor(time*2)%2));
-    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?1410:1500)-camX,GROUND+6,190,190);
-    const dogX=rescue.dogCalm?1300:1420+Math.sin(time*2.2)*55;
+    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?2380:2320)-camX,GROUND+6,190,190);
+    const dogX=rescue.dogCalm?2050:2050+Math.sin(time*2.2)*45;
     const dFrame=rescue.dogCalm?2:(Math.floor(time*4)%2);
     drawCell(art.stuckbuffalo,300,300,dFrame,1,dogX-camX,GROUND+6,110,110);
-    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,1365-camX,GROUND+6,70,70);
+    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,2115-camX,GROUND+6,70,70);
     if(rescue.done){
-      drawNpc(0,1960-camX,GROUND+2,158,-1,'mother');
-      drawCell(art.ellawake,300,300,0,1,1865-camX,GROUND+4,118,118);
+      drawNpc(0,1520-camX,GROUND+2,158,-1,'mother');
+      drawCell(art.ellawake,300,300,0,1,1430-camX,GROUND+4,118,118);
     }
   }
   // docks
@@ -1378,8 +1378,9 @@ function drawProps(){
     }
     const nx=7080-camX;
     if(!machinePart){
-      if(!drawProp(3,nx,WATER_Y+30,170))drawProp(1,nx,WATER_Y+30,170);
-      if(villageTalked.size>=5)glowMark(7080,WATER_Y-86);
+      drawCell(art.chores,300,300,2,0,nx,GROUND+18,230,230);
+      drawProp(3,nx+40,GROUND+22,90);
+      glowMark(7080,GROUND-215);
     }
   }
   // hideout: hut, counterweight basket, door, notebook/oil
