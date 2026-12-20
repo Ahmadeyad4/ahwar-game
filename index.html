@@ -183,7 +183,7 @@ const secrets={map:false,buffalo:false,machine:false,notebook:false,shell:false}
 const keys={left:false,right:false,down:false,run:false};
 let dirHold=0,lastDir=0;
 const player={x:300,y:GROUND,vx:0,vy:0,face:1,faceVis:1,faceShown:1,turnT:1,onGround:true,walk:0,running:false};
-const boat={x:2200,vx:0};
+const boat={x:3100,vx:0};
 const ella={x:790,y:GROUND};
 const fishSpots=[{x:2180,caught:false},{x:3380,caught:false},{x:4620,caught:false}];
 const particles=[],ripples=[];
@@ -264,7 +264,7 @@ function reset(fromSave){
   villagers.forEach(v=>v.faceVis=1);
   Object.keys(secrets).forEach(k=>secrets[k]=false);
   fishSpots.forEach(s=>s.caught=false);particles.length=0;ripples.length=0;
-  boat.x=2200;boat.vx=0;player.x=300;player.y=GROUND;player.vx=0;player.vy=0;player.face=1;player.faceVis=1;camX=0;
+  boat.x=3100;boat.vx=0;player.x=300;player.y=GROUND;player.vx=0;player.vy=0;player.face=1;player.faceVis=1;camX=0;
   phase=0;updateSecrets();endingEl.classList.add('hidden');lockUI.classList.remove('show');
   if(fromSave&&fromSave.phase>0){restorePhase(fromSave);}
   else{
@@ -308,7 +308,6 @@ function currentAction(){
     if(talkedMother&&!chores.water&&dist(player.x,350)<90)return{label:'جيب جرة الماي لأمك',run:()=>doChore('water')};
     if(talkedMother&&!chores.fodder&&dist(player.x,880)<90)return{label:'رتّب حزمة العلف',run:()=>doChore('fodder')};
     if(!chestOpen&&dist(player.x,640)<95)return{label:'افتح صندوق أبيك',run:()=>{
-      if(!returnedHome){say('الأم: صندوق أبوك ينتظر. روح للقرية وارجع، بعدين نفتحه.',false);return;}
       openLock();
     }};
     if(dist(player.x,210)<85)return{label:'فتّش الموقد',run:()=>say('جمر خفيف ورائحة خبز. أمك صحت قبلك كالعادة.',false)};
@@ -316,14 +315,14 @@ function currentAction(){
     if(dist(player.x,1000)<90)return{label:'فتّش الشباك',run:()=>say('شباك أبيك، مرقّعة بإتقان. علامة صغيرة محفورة على الطافية: قصبة وهلال.',false)};
   }
   if(phase===1&&dist(player.x,1245)<125)return{label:'افتح الباب وادخل البيت',run:enterHouse};
-  if(phase===1&&!chores.net&&dist(player.x,1380)<95)return{label:'صلّح الشبكة الممزقة',run:()=>doChore('net')};
-  if(phase===1&&!rescue.done){
-    if(!rescue.plank&&dist(player.x,1500)<80)return{label:'خذ اللوح الخشبي',run:()=>{rescue.plank=true;say('إيليا: هذا اللوح يمشيني فوق الطين.',false);}};
-    if(rescue.plank&&!rescue.laid&&dist(player.x,1840)<110)return{label:'مدّ اللوح فوق الطين',run:()=>{rescue.laid=true;say('إيليا: زين… بس الكلب مخوّفها.',false);}};
-    if(rescue.laid&&!rescue.dogCalm&&dist(player.x,1630)<100)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
-    if(rescue.dogCalm&&dist(player.x,1880)<120)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
+  if(phase===1&&!chores.net&&dist(player.x,1780)<95)return{label:'صلّح الشبكة الممزقة',run:()=>doChore('net')};
+  if(phase===1&&chores.net&&!rescue.done){
+    if(!rescue.plank&&dist(player.x,1930)<80)return{label:'خذ اللوح الخشبي',run:()=>{rescue.plank=true;say('إيليا: هذا اللوح يمشيني فوق الطين.',false);}};
+    if(rescue.plank&&!rescue.dogCalm&&dist(player.x,2280)<100)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
+    if(rescue.plank&&rescue.dogCalm&&!rescue.laid&&dist(player.x,2640)<110)return{label:'مدّ اللوح فوق الطين',run:()=>{rescue.laid=true;say('إيليا: هسه أمد اللوح وأسحبها على كيف.',false);}};
+    if(rescue.laid&&dist(player.x,2680)<120)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
   }
-  if(phase===1&&returnedHome&&chestOpen&&!farewellDone&&dist(player.x,2080)<100)return{label:'ودّع أمك وإيلا',run:farewell};
+  if(phase===1&&returnedHome&&chestOpen&&!farewellDone&&dist(player.x,2980)<100)return{label:'ودّع أمك وإيلا',run:farewell};
   if(phase===1&&dist(player.x,boat.x)<180)return{label:'اركب المشحوف',run:()=>{
     if(!rescue.done){say('إيليا: ما أكدر أترك الجاموسة عالقة بالطين.',false);return;}
     if(returnedHome&&!farewellDone){say('إيلا: إيليا! استنى… ودّعنا أول.',false);return;}
@@ -536,7 +535,7 @@ function freeMachinePart(){
   setObjective('المهمة: اركب المشحوف');
 }
 function returnHome(){sceneTransition(()=>{
-  returnedHome=true;inBoat=false;phase=0;player.x=900;player.y=GROUND;player.face=-1;boat.x=2200;camX=0;save();
+  returnedHome=true;inBoat=false;phase=0;player.x=900;player.y=GROUND;player.face=-1;boat.x=3100;camX=0;save();
   setObjective('المهمة: افتح صندوق أبيك');
   say(['الأم: رجعت؟ زين. هسه رتّب أغراض أبوك وافتح صندوقه.'],false);
 });}
@@ -705,16 +704,16 @@ function updateCinematic(dt){
     }else{
       if(!cinematic.switched){
         cinematic.switched=true;phase=1;player.x=1282;player.y=GROUND;player.face=1;
-        if(!rescue.done){setObjective('المهمة: خلّص الجاموسة من الطين');say('إيليا: شنو هذا الصوت؟ جاموسة عالقة بالطين!',false);}
         exteriorDoorOpen=1;camX=clamp(player.x-W*.42,0,WORLD-W);save();
-        setObjective('المهمة: اركب المشحوف');
+        if(!chores.net)setObjective('المهمة: صلّح الشبكة برّه البيت');
+        else if(!rescue.done)setObjective('المهمة: خلّص الجاموسة من الطين');
+        else setObjective('المهمة: اركب المشحوف');
       }
       sceneFade=1-smoothstep(2.1,2.82,t);
       exteriorDoorOpen=1-smoothstep(2.22,2.95,t);
       autoWalkTo(1372,112,dt);
       if(t>=3.05){
         cinematic=null;sceneFade=0;exteriorDoorOpen=0;player.vx=0;
-        say('الصباح فوق الأهوار، والماء مرآة. يوم صيد عادي… ظاهرياً.',false);
       }
     }
   }
@@ -810,7 +809,7 @@ function update(dt){
       }
       player.x=clamp(player.x+player.vx*dt,45,WORLD-45);
       if(phase===0)player.x=clamp(player.x,60,1160);
-      if(phase===1)player.x=clamp(player.x,1180,2500);
+      if(phase===1)player.x=clamp(player.x,1180,3300);
       if(phase===3)player.x=clamp(player.x,4960,7120);
       if(phase===4)player.x=clamp(player.x,7560,8840);
       player.vy+=1450*dt;player.y+=player.vy*dt;
@@ -1248,7 +1247,6 @@ function drawProps(){
     // قطع الأثاث المنفصلة: كل قطعة بمكانها وحجمها
     const F=(idx,x,bottom,w,h=w)=>drawCell(art.housefurniture,300,300,idx%4,Math.floor(idx/4),x-camX,bottom,w,h);
     F(6,640,GROUND+38,380,190);          // الحصيرة
-    F(3,462,345,115,170);                // الحبل
     F(11,728,330,140,165);              // السمك المعلّق
     F(7,762,452,190,150);                // الرف
     F(0,392,GROUND+12,165,140);          // الموقد
@@ -1290,9 +1288,9 @@ function drawProps(){
     // باب قصب واضح عند مخرج البيت
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
-  if(phase===1&&camX<2700){
+  if(phase===1&&camX<3500){
     // يابسة واحدة متصلة: البيت والشبكة والمرسى ومنطقة الطين
-    const lx1=1080-camX,lx2=2560-camX;
+    const lx1=1080-camX,lx2=3360-camX;
     ctx.fillStyle='#7c5a34';ctx.fillRect(lx1,GROUND+2,lx2-lx1,86);
     ctx.fillStyle='#5f7a3a';ctx.fillRect(lx1,GROUND-4,lx2-lx1,18);
     ctx.fillStyle='#8a6a42';
@@ -1300,27 +1298,27 @@ function drawProps(){
     ctx.fillStyle='#4e6b32';
     for(let x=lx1+12;x<lx2;x+=64)ctx.fillRect(x,GROUND-12,5,14);
     drawHouseExterior();
-    drawCell(art.chores,300,300,chores.net?3:2,0,1380-camX,GROUND+4,160,160);
-    if(!rescue.plank)drawCell(art.chores,300,300,3,1,1500-camX,GROUND+6,150,150);
-    if(rescue.laid)drawCell(art.chores,300,300,3,1,1840-camX,GROUND+16,190,90);
+    drawCell(art.chores,300,300,chores.net?3:2,0,1780-camX,GROUND+4,160,160);
+    if(!rescue.plank)drawCell(art.chores,300,300,3,1,1930-camX,GROUND+6,150,150);
+    if(rescue.laid)drawCell(art.chores,300,300,3,1,2640-camX,GROUND+16,190,90);
     // حفرة الطين اللي عالقة بيها الجاموسة
-    ellipse(1900-camX,GROUND+8,190,26,'#5d4023');
-    ellipse(1900-camX,GROUND+4,150,19,'#7a552e');
-    ellipse(1840-camX,GROUND+2,52,10,'#8f6a3c');
-    ellipse(1965-camX,GROUND+3,58,11,'#8f6a3c');
+    ellipse(2700-camX,GROUND+8,190,26,'#5d4023');
+    ellipse(2700-camX,GROUND+4,150,19,'#7a552e');
+    ellipse(2640-camX,GROUND+2,52,10,'#8f6a3c');
+    ellipse(2765-camX,GROUND+3,58,11,'#8f6a3c');
     const bFrame=rescue.done?3:(rescue.dogCalm?2:(Math.floor(time*2)%2));
-    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?1960:1900)-camX,GROUND+6,190,190);
-    const dogX=rescue.dogCalm?1630:1630+Math.sin(time*2.2)*35;
+    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?2760:2700)-camX,GROUND+6,190,190);
+    const dogX=rescue.dogCalm?2280:2280+Math.sin(time*2.2)*35;
     const dFrame=rescue.dogCalm?2:(Math.floor(time*4)%2);
     drawCell(art.stuckbuffalo,300,300,dFrame,1,dogX-camX,GROUND+6,110,110);
-    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,1695-camX,GROUND+6,70,70);
+    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,2345-camX,GROUND+6,70,70);
     if(rescue.done&&returnedHome){
-      drawNpc(0,2140-camX,GROUND+2,158,-1,'mother');
-      drawCell(art.ellawake,300,300,0,1,2050-camX,GROUND+4,118,118);
+      drawNpc(0,3040-camX,GROUND+2,158,-1,'mother');
+      drawCell(art.ellawake,300,300,0,1,2950-camX,GROUND+4,118,118);
     }
   }
   // docks
-  for(const wx of [1560,1640,1720,4940,5020,6680,6760,7540,7620,8760,8840]){
+  for(const wx of [2120,2200,2280,4940,5020,6680,6760,7540,7620,8760,8840]){
     const x=wx-camX;if(x<-40||x>W+40)continue;
     line(x,566,x,WATER_Y+38,'#5b3d27',9);ellipse(x,562,8,6,'#7a5433');
   }
