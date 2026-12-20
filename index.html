@@ -322,7 +322,7 @@ function currentAction(){
     if(rescue.laid&&!rescue.dogCalm&&dist(player.x,1530)<110)return{label:'هدّي الكلب بالأكل',run:()=>{rescue.dogCalm=true;say('إيليا: هيج… كل وخلّيها تهدى.',false);}};
     if(rescue.dogCalm&&dist(player.x,1500)<120)return{label:'اسحب الحبل بهدوء',run:pullBuffalo};
   }
-  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1740)<150)return{label:'ودّع أمك وإيلا',run:farewell};
+  if(phase===1&&rescue.done&&!farewellDone&&dist(player.x,1900)<170)return{label:'ودّع أمك وإيلا',run:farewell};
   if(phase===1&&dist(player.x,boat.x)<140)return{label:'اركب المشحوف',run:()=>{
     if(!rescue.done){say('إيليا: ما أكدر أترك الجاموسة عالقة بالطين.',false);return;}
     if(!farewellDone){say('إيلا: إيليا! استنى… ودّعنا أول.',false);return;}
@@ -793,7 +793,7 @@ function update(dt){
       }
       player.x=clamp(player.x+player.vx*dt,45,WORLD-45);
       if(phase===0)player.x=clamp(player.x,60,1160);
-      if(phase===1)player.x=clamp(player.x,1180,1760);
+      if(phase===1)player.x=clamp(player.x,1180,2050);
       if(phase===3)player.x=clamp(player.x,4960,7120);
       if(phase===4)player.x=clamp(player.x,7560,8840);
       player.vy+=1450*dt;player.y+=player.vy*dt;
@@ -968,8 +968,7 @@ function drawBackground(){
   drawBgImage(art.marsh,Math.max(marshA,.0),.10);
   const dockA=phase===1?smoothstep(250,750,camX):0;
   if(dockA>0)drawBgImage(art.dock,dockA,.05);
-  const whisperA=phase===2?smoothstep(1350,1850,camX)*(1-smoothstep(2450,2950,camX)):0;
-  if(whisperA>0)drawBgImage(art.whisper,whisperA,.06);
+  // ممر الهمس مشهد بمكانه بالعالم، مو خلفية شاشة كاملة
   drawBgImage(art.village,villageA,.16);
   drawBgImage(art.floating,floatA,.13);
   if(houseA>0){
@@ -1277,19 +1276,19 @@ function drawProps(){
     // باب قصب واضح عند مخرج البيت
     if(hasNecklace&&houseDoorOpen<.05)glowMark(1102,150);
   }
-  if(phase>=1&&camX<1700){
+  if(phase===1&&camX<2100){
     drawHouseExterior();
     if(!rescue.plank)drawCell(art.chores,300,300,3,1,1360-camX,GROUND+6,150,150);
     if(rescue.laid)drawCell(art.chores,300,300,3,1,1470-camX,GROUND+16,190,90);
     const bFrame=rescue.done?3:(rescue.dogCalm?2:(Math.floor(time*2)%2));
-    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?1560:1500)-camX,GROUND+6,190,190);
-    const dogX=rescue.dogCalm?1600:1420+Math.sin(time*2.2)*55;
+    drawCell(art.stuckbuffalo,300,300,bFrame,0,(rescue.done?1410:1500)-camX,GROUND+6,190,190);
+    const dogX=rescue.dogCalm?1300:1420+Math.sin(time*2.2)*55;
     const dFrame=rescue.dogCalm?2:(Math.floor(time*4)%2);
     drawCell(art.stuckbuffalo,300,300,dFrame,1,dogX-camX,GROUND+6,110,110);
-    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,1660-camX,GROUND+6,70,70);
+    if(rescue.dogCalm)drawCell(art.chores,300,300,1,1,1365-camX,GROUND+6,70,70);
     if(rescue.done){
-      drawNpc(0,1810-camX,GROUND+2,158,-1,'mother');
-      drawCell(art.ellawake,300,300,0,1,1725-camX,GROUND+4,118,118);
+      drawNpc(0,1960-camX,GROUND+2,158,-1,'mother');
+      drawCell(art.ellawake,300,300,0,1,1865-camX,GROUND+4,118,118);
     }
   }
   // docks
@@ -1333,6 +1332,21 @@ function drawProps(){
     if(gate1Open&&!gate2Open)glowMark(4200+190+Math.cos(ang)*-380,WATER_Y-118+Math.sin(ang)*-380-34);
     drawBuffalo(4520,.9,1);
   }
+  if(phase===2&&artReady(art.whisper)){
+    const wx=2380-camX;
+    if(wx>-1100&&wx<W+100){
+      ctx.save();
+      ctx.globalAlpha=.92;
+      ctx.beginPath();ctx.roundRect(wx-520,54,1040,540,90);ctx.clip();
+      ctx.drawImage(art.whisper,wx-520,54,1040,540);
+      const fadeL=ctx.createLinearGradient(wx-520,0,wx-330,0);
+      fadeL.addColorStop(0,'rgba(0,0,0,0)');fadeL.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.restore();
+      // تدرج يذيب الحواف ويا الخلفية
+      ctx.save();ctx.globalCompositeOperation='destination-out';
+      ctx.restore();
+    }
+  }
   // village people + tangled net with machine part
   if(camX>4000&&camX<7200){
     drawEnv(0,5220-camX,GROUND+26,430);
@@ -1346,10 +1360,15 @@ function drawProps(){
       ctx.fillStyle='#7a5230';ctx.fillRect(sx-42,sy,84,12);
       ctx.fillStyle='#96683c';ctx.fillRect(sx-42,sy,84,5);
     }
-    // جسور قصب بين الجزر
-    for(const bx of [5515,5980,6450,6810]){
-      ctx.fillStyle='#8a6238';ctx.fillRect(bx-75-camX,GROUND-16,150,12);
-      ctx.fillStyle='#a97c46';for(let i=0;i<6;i++)ctx.fillRect(bx-70+i*24-camX,GROUND-16,16,12);
+    // ممر ألواح متصل بين الجزر يتبع ارتفاع الأرض
+    for(const g of grounds){
+      if(g.x2<4920||g.x1>7140)continue;
+      const x1=Math.max(g.x1,4920)-camX,x2=Math.min(g.x2,7140)-camX;
+      ctx.fillStyle='#8a6238';ctx.fillRect(x1,g.y+2,x2-x1,13);
+      ctx.fillStyle='#a97c46';
+      for(let x=x1;x<x2-8;x+=26)ctx.fillRect(x,g.y+2,17,13);
+      ctx.fillStyle='#6d4b2e';
+      for(let x=x1+30;x<x2;x+=150)ctx.fillRect(x,g.y+15,10,64);
     }
     for(const v of villagers){
       ellipse(v.x-camX,v.y+4,22,5,'rgba(0,0,0,.25)');
